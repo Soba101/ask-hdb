@@ -120,6 +120,11 @@ assert.equal(get("sun-panel").hidden, false, "the sun bar is visible only in 3D"
 assert.ok(map.layers.blocks.filter, "blocks with an outline are hidden, others stay as points");
 assert.equal(map.layers.buildings.layout.visibility, "visible");
 assert.equal(pins.layout.visibility, "visible");
+// The legend's Block switch hides the 3D shapes and their shadows too, and brings both back.
+controller.showBlocks(false);
+assert.equal(map.layers.buildings.layout.visibility, "none"); assert.equal(map.layers.shadows.layout.visibility, "none");
+controller.showBlocks(true);
+assert.equal(map.layers.buildings.layout.visibility, "visible"); assert.equal(map.layers.shadows.layout.visibility, "visible");
 assert.equal(map.layers.buildings.paint["fill-extrusion-height"][1], "height_m");
 assert.equal(map.states.blk_a.price, 400000);
 assert.equal(map.light.anchor, "map");

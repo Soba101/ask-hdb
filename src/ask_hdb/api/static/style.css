@@ -256,6 +256,7 @@ button.secondary.on { background: var(--accent-text); border-color: var(--accent
   #side { transition: none; }
 }
 
+.card-tools button, #side #saved-open { min-height: 36px; }
 @media (pointer: coarse) {
   /* Include generated chips, disclosures and the map library's controls. */
   button, summary, input, select, textarea { min-height: 44px; min-width: 44px; }
@@ -267,6 +268,9 @@ button.secondary.on { background: var(--accent-text); border-color: var(--accent
   input[type=date] { display: block; width: 100%; min-width: 0; }
   .layers label { min-width: 0; }
   button { touch-action: manipulation; }
+  button.town-price, button.legend-item { min-height: 28px; min-width: 0; } /* two short rows on the sheet; a map label stays small, and the next rule gives it a 44px touch area */
+  .card-tools button, #side #saved-open { min-height: 44px; }
+  .town-price::after { content: ""; position: absolute; inset: -8px 0; }
 }
 
 /* ---- Polish pass ---- */
@@ -490,3 +494,54 @@ button.secondary.on { background: var(--accent-text); border-color: var(--accent
 .maplibregl-ctrl button.maplibregl-ctrl-geolocate:disabled .maplibregl-ctrl-icon { opacity: 1; }
 /* A phone has one close: the "Asking about" chip's x at the top clears the place everywhere. */
 @media (max-width: 800px) { #card-close { display: none; } }
+
+/* ---- Search, starters, evidence, legend filter, town prices ---- */
+#form { position: relative; }
+#suggest { position: absolute; left: 0; right: 0; top: calc(100% + 12px); margin: 0; padding: 4px; list-style: none; z-index: 6;
+  background: var(--panel); border: .5px solid var(--line); border-radius: 12px; box-shadow: 0 8px 30px rgba(0, 0, 0, .18); max-height: 50dvh; overflow-y: auto; }
+#suggest li { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 4px 12px; border-radius: 8px; cursor: pointer; }
+#suggest li:hover, #suggest li[aria-selected="true"] { background: var(--fill); }
+#suggest small { flex-shrink: 0; color: var(--muted); font-size: var(--t-cap); }
+.starters { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin: 12px 0; }
+#side .starters button.secondary { min-height: 44px; padding: 8px 16px; text-align: left; font-weight: 400; }
+.proof { display: block; min-height: 32px; margin-top: 8px; padding: 0; border: 0; background: none; color: var(--tint); font-size: var(--t-foot); text-align: left; }
+.facts { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; margin: 8px 0; font-size: var(--t-foot); }
+.facts:empty { display: none; }
+.facts dt { color: var(--muted); }
+.facts dd { margin: 0; text-align: right; overflow-wrap: anywhere; }
+.tool b { font-family: inherit; }
+button.legend-item { padding: 2px 6px; min-height: 28px; min-width: 0; border: 0; border-radius: 8px; background: none; color: var(--text); font-size: var(--t-cap); font-weight: 400; }
+button.legend-item[aria-pressed="false"] { color: var(--muted); text-decoration: line-through; }
+button.legend-item[aria-pressed="false"] .dot { opacity: .3; }
+#app:not([data-far="true"]) .legend-zoom { display: none; }
+#app[data-layer="price"] .dot.block { background: #21908d; }
+#app[data-layer="lease"] .dot.block { background: #21908d; }
+#app[data-layer="mop"] .dot.block { background: #d98200; }
+.town-price { padding: 4px 8px; border: .5px solid var(--line); border-radius: var(--pill); background: var(--panel); color: var(--text);
+  font-size: var(--t-cap); font-weight: 700; font-variant-numeric: tabular-nums; box-shadow: 0 1px 4px rgba(0, 0, 0, .25); }
+.card-tools { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+#side[data-snap=peek] .card-tools { display: none; }
+#side header { position: relative; }
+#side #saved-open { position: absolute; top: 0; right: 0; }
+#price-controls { display: block !important; }
+#price-controls[hidden] { display: none !important; }
+.filters > summary { margin: 0; color: var(--text); font-weight: 600; }
+.filter-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
+.filter-grid .wide { grid-column: 1 / -1; }
+#price-controls .ramp { margin-top: 8px; }
+#saved { width: min(860px, calc(100% - 24px)); max-height: calc(100dvh - 48px); padding: 24px; border: 1px solid var(--line); border-radius: var(--card-radius); background: var(--panel); color: var(--text); }
+#saved::backdrop { background: rgba(0, 0, 0, .35); }
+#saved h2 { margin: 0 0 12px; }
+#saved-close { display: block; min-height: 44px; margin: 16px 0 0 auto; }
+#side #preferences-button, #topbar #preferences-button { border-color: transparent; background: var(--fill); color: var(--text); }
+#layers:has(#layer-note:empty) details:has(#layer-note), details:has(> #layer-note:empty) { display: none; }
+@media (min-width: 801px) {
+  #suggest { top: auto; bottom: calc(100% + 12px); } /* the box sits at the bottom of the panel, so the list opens upwards */
+  #topbar { flex-direction: column-reverse; }
+  #topbar .selected { margin: 0 0 8px; }
+}
+#log:has(+ #starters:not([hidden])) { flex: 0 0 auto !important; min-height: 0; } /* the examples follow the greeting, with no gap */
+/* An open section takes the place of the other rows, so it shows right under its own title; the title row closes it again. */
+#card-sections:has(> [aria-expanded="true"]) > [aria-expanded="false"] { display: none; }
+#topbar:has(#suggest:not([hidden])) { z-index: 7; } /* above the phone sheet, which is full height while you type */
+#side:has(#card-summary:not([hidden])) #saved-open { visibility: hidden; } /* clipped with the heading then: no invisible tab stop, the card has Compare */

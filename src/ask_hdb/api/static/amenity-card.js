@@ -44,8 +44,8 @@ export function initAmenityCard({ mapLayer, onRoute }) {
       }));
       $("route-limits").textContent = data.limits.join(" ") + " " + data.source + ".";
       $("route-block").hidden = false;
+      onRoute(); // the sheet makes room first, so the route is fitted into what stays clear
       mapLayer.route(data.line);
-      onRoute();
     } catch (error) {
       if (mine === routeRequest) say("Walking directions could not be loaded.");
     } finally {

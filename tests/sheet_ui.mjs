@@ -206,6 +206,20 @@ assert.deepEqual(paddings.at(-1), { top: 0, left: 424, right: 0, bottom: 0 });
 const before = state(); drag(-200); assert.equal(state(), before, "no drag on a wide screen");
 sheet.answer(); assert.equal(state(), "full"); sheet.select(null); assert.equal(state(), "full", "selecting never collapses the panel");
 view.wide.matches = false; view.wide.change(); assert.equal(paddings.at(-1).left, 0, "back to the phone sheet");
+// The page heading (with the Saved button) hides behind a card on a phone and comes back on a wide screen.
+sheet.select({ id: "x" }); assert.equal(get("sheet-header").hidden, true);
+view.wide.matches = true; view.wide.change(); assert.equal(get("sheet-header").hidden, false);
+view.wide.matches = false; view.wide.change(); assert.equal(get("sheet-header").hidden, true);
+sheet.select(null);
+// Raising the sheet by hand centres the picked place in the clear strip; a route, an answer or a resize keeps the view.
+sheet.answer(); key("Escape"); assert.equal(state(), "peek");
+sheet.select({ id: "x", lng: 103.8, lat: 1.3 }); centres.length = 0;
+sheet.route(); assert.equal(state(), "half"); sheet.answer(); view.resize(); assert.deepEqual(centres, []);
+key("Escape"); key("ArrowUp"); assert.deepEqual(centres, [[103.8, 1.3]]);
+key("ArrowUp"); key("ArrowDown"); assert.equal(centres.length, 2, "lowering the sheet does not move the map");
+get("chip-detail").getBoundingClientRect = () => ({ bottom: 375, height: 120 }); view.resize();
+assert.equal(sheet.padding(60), 23, "a low clear strip gets a small gap, so a fit still has room");
+delete get("chip-detail").getBoundingClientRect; sheet.select(null); key("ArrowUp");
 // Peek fits its own block, so no sliver of the tabs shows below the legend.
 get("sheet-peek").getBoundingClientRect = () => ({ bottom: 799 }); get("side").getBoundingClientRect = () => ({ top: 700, right: 0 });
 key("Escape"); key("Escape"); ResizeObserver.last.fn();
