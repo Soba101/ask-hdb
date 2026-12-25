@@ -284,6 +284,21 @@ LEASE_YEARS = 99
 SQFT_PER_SQM = 10.7639104
 
 
+def _town_medians(recent):
+    """One median per town over the same sales as the block medians (not a median of medians), placed at the middle of the town's blocks."""
+    blocks = load_blocks()
+    middle = blocks[blocks.lat.notna() & blocks.lng.notna()].groupby("town")[["lat", "lng"]].median()
+    out = []
+    for town, group in recent.groupby("town"):
+        if len(group) < MIN_FOR_MEDIAN or town not in middle.index:
+            continue
+        per_sqm = float((group.resale_price / group.floor_area_sqm).median())
+        out.append({"town": town, "label": capwords(town), "sales": len(group), "total": int(group.resale_price.median()),
+                    "sqm": round(per_sqm), "sqft": round(per_sqm / SQFT_PER_SQM),
+                    "lat": round(float(middle.lat[town]), 5), "lng": round(float(middle.lng[town]), 5)})
+    return out
+
+
 @lru_cache(maxsize=8)
 def metrics(flat_type):
     """Per block: median resale price of one flat type over the last 24 months (when at least 3 sales) and remaining lease.
@@ -313,7 +328,7 @@ def metrics(flat_type):
                 row[5] = int(round(per_sqm.loc[block_id] / SQFT_PER_SQM))  # noqa: RUF046 - the same median per sq ft
         blocks[block_id] = row
     return {"flat_type": flat_type, "window_months": METRIC_MONTHS, "min_sales": METRIC_MIN_SALES,
-            "as_of": f"{latest:%Y-%m}", "blocks": blocks, "mop_years": years,
+            "as_of": f"{latest:%Y-%m}", "blocks": blocks, "towns": _town_medians(recent), "mop_years": years,
             "mop_rule": load_rules(BTO_FILE).cite("mop.standard_years"), "mop_limits": _mop_limits(years),
             "limits": [(f"Median of the last {METRIC_MONTHS} months of recorded resales (data.gov.sg, to {latest:%Y-%m}) for one flat type, "
                         f"only where a block has at least {METRIC_MIN_SALES} sales; other blocks are grey."),

@@ -6,6 +6,10 @@ import { initCard } from "./card.js";
 import { initSheet } from "./sheet.js";
 import { displayAreaUnits } from "./area-units.js";
 import { initPreferences, matches } from "./preferences.js";
+import { factList, stepName } from "./evidence.js";
+import { initSaved } from "./saved.js";
+import { initSearch } from "./search.js";
+import { initTownPrices } from "./town-prices.js";
 const $ = (id) => document.getElementById(id);
 const sheet = initSheet({ chat: () => tab("chat") });
 const log = $("log"), form = $("form"), box = $("question"), send = $("send");
@@ -16,6 +20,7 @@ let selected = null; // {kind, id, label, lat, lng}
 const preferences = initPreferences((unit) => {
   log.querySelectorAll(".msg.bot").forEach((answer) => displayAreaUnits(answer, unit));
   card.refreshAreas();
+  saved.refresh();
 });
 
 // ---------- chat ----------
@@ -105,7 +110,8 @@ function addTool(event) {
   const card = document.createElement("div");
   card.className = "tool";
   const name = document.createElement("b");
-  name.textContent = event.name;
+  name.textContent = stepName(event.name);
+  name.title = event.name; // the exact tool name, for anyone who checks the code
   const args = document.createElement("div");
   args.className = "args";
   args.textContent = summary(event.args || {});
@@ -126,12 +132,12 @@ function addResult(card, event) {
   }
   const details = document.createElement("details");
   const label = document.createElement("summary");
-  label.textContent = "Result";
+  label.textContent = "Full result";
   const pre = document.createElement("pre");
   const text = JSON.stringify(event.result, null, 2);
   pre.textContent = text.length > 4000 ? text.slice(0, 4000) + "\n… (cut)" : text;
   details.append(label, pre);
-  card.appendChild(details);
+  card.append(factList(event.result), details);
   collectSources(event.result);
 }
 
@@ -198,13 +204,16 @@ async function* events(response) {
 async function ask(question) {
   if (send.disabled) return; // one question at a time
   document.querySelectorAll(".choices.confirm").forEach((c) => c.remove()); // an old "Yes" must not answer a newer turn
+  document.querySelectorAll(".proof").forEach((p) => p.remove()); // the Evidence tab holds the newest answer only
+  $("starters").hidden = true;
   const bubble = add("user", question);
   clearEvidence();
   send.disabled = true;
   const status = document.createElement("div"); // the ticking timer is hidden from screen readers; one polite note says what is happening
   status.className = "msg status";
   const tick = document.createElement("span"), cancel = document.createElement("button");
-  tick.textContent = "Working on it… 0s"; tick.setAttribute("aria-hidden", "true");
+  let step = "Working on it";
+  tick.textContent = step + "… 0s"; tick.setAttribute("aria-hidden", "true");
   const announce = document.createElement("span");
   announce.className = "sr"; announce.setAttribute("role", "status");
   setTimeout(() => { announce.textContent = "Working on your answer. This can take up to a minute."; }, 100); // a live region speaks text added after it exists
@@ -214,7 +223,7 @@ async function ask(question) {
   const abort = new AbortController();
   cancel.onclick = () => abort.abort();
   const started = Date.now();
-  const timer = setInterval(() => { tick.textContent = "Working on it… " + Math.round((Date.now() - started) / 1000) + "s"; }, 1000);
+  const timer = setInterval(() => { tick.textContent = step + "… " + Math.round((Date.now() - started) / 1000) + "s"; }, 1000);
   const cards = [];
   let answered = false;
   pendingChoices = null;
@@ -229,7 +238,11 @@ async function ask(question) {
       throw new Error(typeof body.detail === "string" ? body.detail : "The request was refused (" + response.status + ").");
     }
     for await (const event of events(response)) {
-      if (event.type === "tool_call") cards.push(addTool(event));
+      if (event.type === "tool_call") {
+        cards.push(addTool(event));
+        step = stepName(event.name); // the wait shows what is being looked up, not only a clock
+        announce.textContent = step;
+      }
       else if (event.type === "tool_result") addResult(cards[cards.length - 1] || addTool(event), event);
       else if (event.type === "map") runMapActions(event.actions);
       else if (event.type === "choices") pendingChoices = event.candidates;
@@ -276,6 +289,14 @@ function showChoices(question, candidates) {
 function show(question, event) {
   const div = add("bot", event.answer);
   sheet.answer();
+  const lookups = tools.children.length;
+  if (lookups) {
+    const proof = document.createElement("button");
+    proof.type = "button"; proof.className = "proof";
+    proof.textContent = "See the evidence: " + lookups + (lookups === 1 ? " data lookup" : " data lookups");
+    proof.onclick = () => { tab("evidence"); $("tab-evidence").focus(); };
+    div.appendChild(proof);
+  }
   if (pendingChoices) { showChoices(question, pendingChoices); pendingChoices = null; }
   // The server accepts at most 2000 characters per earlier turn; cut here so a long answer cannot block later questions.
   history.push({ role: "user", content: question.slice(0, 1000) }, { role: "assistant", content: event.answer.slice(0, 2000) });
@@ -307,7 +328,7 @@ form.addEventListener("submit", (e) => {
   if (!question || send.disabled) return;
   box.value = "";
   grow();
-  box.placeholder = "Ask about a flat, a grant or a place";
+  box.placeholder = "Ask, or find a block";
   ask(question);
 });
 box.addEventListener("keydown", (e) => {
@@ -335,7 +356,46 @@ function setSelected(point) {
   if (point) $("selected-label").textContent = point.label;
   mapLayer.select(point);
   card.select(point);
+  saved.select(point);
+  writeLink();
 }
+
+// ---------- shareable address ----------
+// The address names only a public place id and a layer, never a question or a budget.
+let linkReady = false; // the first load must read the address before anything writes it
+function writeLink() {
+  if (!linkReady) return;
+  const link = new URLSearchParams();
+  if (selected) link.set("place", selected.kind + ":" + selected.id);
+  if (layerMode !== "type") link.set("layer", layerMode);
+  window.history.replaceState(null, "", link.size ? "#" + link : location.pathname + location.search);
+}
+function readLink(features) {
+  const link = new URLSearchParams(location.hash.slice(1)), [kind, id] = (link.get("place") || "").split(/:(.*)/s);
+  if (!linkReady && !link.size) return; // a plain address on the first load keeps the reader's own saved layer
+  // The address is the whole state: no layer in it means Type, and no known place means nothing is selected.
+  const layer = ["price", "lease", "mop"].includes(link.get("layer")) ? link.get("layer") : "type";
+  if (layer !== layerMode) { layerMode = layer; applyLayer(); }
+  const f = id && features.find((f) => f.properties.kind === kind && f.properties.id === id);
+  if (f) openPlace({ kind, id, label: f.properties.label, lat: f.geometry.coordinates[1], lng: f.geometry.coordinates[0] });
+  else if (selected) setSelected(null);
+}
+function openPlace(point) {
+  setSelected(point);
+  mapLayer.fly([point.lng, point.lat, point.lng, point.lat]);
+}
+$("card-share").onclick = async () => {
+  writeLink();
+  const note = $("card-share-note");
+  try {
+    // A plain http address has no clipboard, so the note then points at the address bar.
+    if (navigator.share && matchMedia("(pointer: coarse)").matches) await navigator.share({ title: selected.label, url: location.href });
+    else { await navigator.clipboard.writeText(location.href); note.textContent = "Link copied"; }
+  } catch (error) {
+    if (error.name !== "AbortError") note.textContent = "Copy the link from the address bar";
+  }
+  setTimeout(() => { note.textContent = ""; }, 4000);
+};
 $("selected-clear").onclick = () => setSelected(null);
 
 // ---------- price and lease layers ----------
@@ -344,6 +404,7 @@ const metricsCache = {};
 let layerRequest = 0;
 // Which number of a metrics row colours the price layer: 0 total price, 4 per sqm, 5 per sq ft (the budget always compares the total).
 let shadeColumn = 0;
+let minLease = 0; // price layer: blocks with fewer years left are grey
 const UNITS = { total: [0, ""], sqm: [4, " / sqm"], sqft: [5, " / sq ft"] };
 
 function fmtMoney(n) { return "$" + Math.round(n).toLocaleString("en-SG"); }
@@ -356,6 +417,8 @@ async function applyLayer() {
     b.classList.toggle("on", on);
     b.setAttribute("aria-pressed", String(on));
   });
+  $("app").dataset.layer = layerMode; // the legend shows how blocks are coloured now
+  writeLink();
   $("price-controls").hidden = layerMode !== "price";
   $("lease-controls").hidden = layerMode !== "lease";
   $("mop-controls").hidden = layerMode !== "mop";
@@ -371,6 +434,7 @@ async function applyLayer() {
   } catch (error) {
     if (mine !== layerRequest) return;
     $("layer-note").textContent = "Layer data could not be loaded.";
+    $("price-summary").textContent = "Prices could not be loaded. Choose Price again to retry.";
     return;
   }
   if (mine !== layerRequest) return; // an older response must not overwrite the current colour mode
@@ -387,18 +451,22 @@ async function applyLayer() {
       slider.max = String(Math.ceil(prices[prices.length - 1] / 10000) * 10000);
       slider.value = slider.max;
       slider.dataset.flat = flat;
+      slider.disabled = false;
     }
     $("budget-label").textContent = fmtMoney(Number(slider.value));
     slider.setAttribute("aria-valuetext", fmtMoney(Number(slider.value)));
     const at = (q) => shades[Math.min(shades.length - 1, Math.floor(shades.length * q))];
     $("ramp-low").textContent = fmtMoney(at(0.1)) + suffix;
     $("ramp-high").textContent = fmtMoney(at(0.9)) + suffix;
+    const match = Object.values(data.blocks).filter((r) => r[0] && r[0] <= Number(slider.value) && r[2] >= minLease).length;
+    $("price-summary").textContent = $("flat-type").selectedOptions[0].textContent + " up to " + fmtMoney(Number(slider.value)) +
+      (minLease ? ", " + minLease + "+ years left" : "") + ": " + match.toLocaleString("en-SG") + " blocks";
   }
   mapLayer.layer(layerMode, data, Number(slider.value || 0));
   const year = data.as_of.slice(0, 4);
   $("mop-end-label").textContent = "MOP ends around " + year;
   $("layer-note").textContent = layerMode === "price"
-    ? "Grey: fewer than " + data.min_sales + " sales, or above your budget (a total price). " + data.limits.join(" ")
+    ? "Grey: fewer than " + data.min_sales + " sales, or above your budget (a total price), or less lease left than you chose. " + data.limits.join(" ")
     : layerMode === "mop"
     ? "Amber: within MOP. Light amber: MOP ends around " + year + ". Blue: past MOP. Grey: no data. " + data.mop_limits
     : data.limits[3] + " Based on the lease start year of each block.";
@@ -406,7 +474,8 @@ async function applyLayer() {
 const LAYER = "ask-hdb.layer", PRICE_UNIT = "ask-hdb.priceUnit";
 const remember = (key, value) => { try { localStorage.setItem(key, value); } catch {} };
 document.querySelectorAll(".seg [data-mode]").forEach((b) => { b.onclick = () => { layerMode = b.dataset.mode; remember(LAYER, layerMode); applyLayer(); }; });
-$("flat-type").onchange = applyLayer;
+$("flat-type").onchange = () => { applyLayer(); saved.refresh(); };
+$("min-lease").onchange = () => { minLease = Number($("min-lease").value); applyLayer(); };
 $("price-unit").onchange = () => { remember(PRICE_UNIT, $("price-unit").value); applyLayer(); };
 $("budget").oninput = () => { $("budget-label").textContent = fmtMoney(Number($("budget").value)); $("budget").setAttribute("aria-valuetext", fmtMoney(Number($("budget").value))); if (metricsCache[$("flat-type").value]) applyLayer(); };
 
@@ -422,6 +491,24 @@ const mapLayer = {
   amenities(items) { todo.amenities = items; },
   route(line) { todo.route = line; },
 };
+const getCard = async (id) => {
+  const response = await fetch("/card/block/" + encodeURIComponent(id));
+  if (!response.ok) throw new Error("no card");
+  return response.json();
+};
+async function loadMetrics() {
+  const flat = $("flat-type").value;
+  if (!metricsCache[flat]) {
+    const response = await fetch("/map/metrics?flat_type=" + encodeURIComponent(flat));
+    if (!response.ok) throw new Error("no metrics");
+    metricsCache[flat] = await response.json();
+  }
+  return { flat, data: metricsCache[flat] };
+}
+const saved = initSaved({ metrics: loadMetrics, openPlace, getCard, areaUnit: preferences.areaUnit });
+const search = initSearch({ onPick: (item) => {
+  if (item.kind === "town") { setSelected(null); mapLayer.fly(item.bbox); } else openPlace(item);
+} });
 const card = initCard({
   areaUnit: preferences.areaUnit,
   onSelect: sheet.select, onSection: sheet.section, onRoute: sheet.route,
@@ -469,10 +556,10 @@ async function startMap() {
     const lib = await import("./vendor/maplibre/maplibre-gl.mjs");
     maplibregl = lib.default || lib;
     // Dark mode only softens the colours of the OpenStreetMap tiles; it does not dim them, so the map stays easy to read.
-    const tint = (dark) => ({ "raster-brightness-max": 1, "raster-saturation": dark ? -0.2 : 0 });
+    const tint = (dark) => ({ "raster-brightness-max": 1, "raster-saturation": layerMode === "type" ? (dark ? -0.2 : 0) : -0.55 }); // quieter colours, same brightness, while the blocks carry a colour scale
     const dark = matchMedia("(prefers-color-scheme: dark)"), isDark = () => matches("(prefers-color-scheme: dark)");
     const map = new maplibregl.Map({
-      container: "map", center: [103.82, 1.35], zoom: 10.6, attributionControl: { compact: false },
+      container: "map", bounds: [[103.68, 1.24], [103.98, 1.46]], fitBoundsOptions: { padding: 12 }, attributionControl: { compact: false },
       style: { version: 8, sources: { osm: { type: "raster", tileSize: 256, maxzoom: 19,
         tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"], attribution: "© OpenStreetMap contributors" } },
         layers: [{ id: "osm", type: "raster", source: "osm", paint: tint(isDark()) }] },
@@ -482,13 +569,16 @@ async function startMap() {
     const retint = () => { for (const [name, value] of Object.entries(tint(isDark()))) map.setPaintProperty("osm", name, value); };
     dark.addEventListener("change", retint); window.addEventListener("preferences", retint);
     sheet.setMap(map);
+    map.fitBounds([[103.68, 1.24], [103.98, 1.46]], { padding: 12, animate: false }); // again, now clear of the panel
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
     // The browser asks for location permission only when the visitor presses this button, never on page load.
-    map.addControl(new maplibregl.GeolocateControl({ trackUserLocation: true, fitBoundsOptions: { maxZoom: 16 } }), "top-right");
+    if (window.isSecureContext) map.addControl(new maplibregl.GeolocateControl({ trackUserLocation: true, fitBoundsOptions: { maxZoom: 16 } }), "top-right");
+    // Ask for the places now: "load" waits for the map tiles, and the two can arrive side by side.
+    const featuresRequest = fetch("/map/features"); featuresRequest.catch(() => {}); // a failure is reported below
     map.on("load", async () => {
       let data;
       try {
-        const response = await fetch("/map/features");
+        const response = await featuresRequest;
         if (!response.ok) throw new Error("no features");
         data = await response.json();
       } catch (error) {
@@ -532,6 +622,27 @@ async function startMap() {
       map.addLayer({ id: "selected", type: "circle", source: "selected", paint: { "circle-color": "rgba(0,0,0,0)",
         "circle-stroke-color": "#111111", "circle-stroke-width": 3, "circle-radius": 13 } });
       const buildings = initBuildings(map);
+      const townPrices = initTownPrices(map, maplibregl.Marker);
+      // The legend doubles as the filter. Schools wait for a closer zoom: across the island they hide the blocks.
+      const hiddenKinds = new Set();
+      const KEY_OF = ["case", UPCOMING, "bto-up", ["match", ["get", "kind"], "primary_school", "school", ["mrt", "lrt"], "mrt", ["get", "kind"]]];
+      const showKinds = () => {
+        const wanted = ["!", ["in", KEY_OF, ["literal", [...hiddenKinds]]]];
+        map.setFilter("places", ["all", wanted, ["any", ["!=", ["get", "kind"], "primary_school"], [">=", ["zoom"], 12]]]);
+        map.setFilter("bto-sites", ["all", ["==", ["get", "kind"], "bto"], wanted]);
+        map.setLayoutProperty("blocks", "visibility", hiddenKinds.has("block") ? "none" : "visible");
+        buildings.showBlocks(!hiddenKinds.has("block"));
+      };
+      document.querySelectorAll(".legend-item").forEach((item) => {
+        item.onclick = () => {
+          const on = item.getAttribute("aria-pressed") !== "true";
+          item.setAttribute("aria-pressed", String(on));
+          if (on) hiddenKinds.delete(item.dataset.kind); else hiddenKinds.add(item.dataset.kind);
+          showKinds();
+        };
+      });
+      const zoomNote = () => { $("app").dataset.far = String(map.getZoom() < 12); };
+      map.on("zoom", zoomNote); zoomNote(); showKinds();
       const blockIndex = new Map(blockFeatures.map((f) => [f.properties.id, f]));
       for (const layer of ["places", "bto-sites", "blocks", "highlight"]) {
         map.on("mouseenter", layer, () => { map.getCanvas().style.cursor = "pointer"; });
@@ -587,7 +698,7 @@ async function startMap() {
         if (mode === "price" && metricsData) {
           const shades = Object.values(rows).map((r) => r[shadeColumn]).filter(Boolean).sort((a, b) => a - b);
           const at = (q) => shades[Math.min(shades.length - 1, Math.floor(shades.length * q))] || 1;
-          color = ["case", ["==", ["get", "shade"], 0], "#b8bdc9", [">", ["get", "price"], budget], "#b8bdc9",
+          color = ["case", ["==", ["get", "shade"], 0], "#b8bdc9", [">", ["get", "price"], budget], "#b8bdc9", ["<", ["get", "lease"], minLease || -1], "#b8bdc9",
             ["interpolate", ["linear"], ["get", "shade"], at(0.1), "#fde725", at(0.5), "#21908d", at(0.9), "#440154"]];
           opacity = 0.9;
         } else if (mode === "lease" && metricsData) {
@@ -598,6 +709,8 @@ async function startMap() {
           opacity = 0.9;
         }
         map.setPaintProperty("blocks", "circle-color", color);
+        townPrices(mode === "price" ? metricsData : null, $("price-unit").value);
+        retint();
         buildings.setMetrics(mode, rows, color, shadeColumn);
         map.setPaintProperty("blocks", "circle-opacity", opacity);
         // In a price or lease view the blocks carry the meaning, so draw them larger and the places quieter.
@@ -635,6 +748,10 @@ async function startMap() {
       if (todo.route) mapLayer.route(todo.route);
       if (todo.select) mapLayer.select(todo.select);
       if (todo.fly) mapLayer.fly(todo.fly);
+      search.setFeatures(data.features);
+      readLink(data.features);
+      linkReady = true;
+      window.addEventListener("hashchange", () => readLink(data.features));
     });
   } catch (error) {
     note.hidden = false;
@@ -651,5 +768,14 @@ fetch("/about").then((r) => (r.ok ? r.json() : null)).then((about) => {
   }
 }).catch(() => {}); // the footer is an extra; the page works without it
 
-add("bot", "Hi! Click a block, school or station on the map, or just ask me about HDB resale prices, BTO launches, grants or eligibility. I'll show the tool results behind every number.");
+add("bot", "Ask about HDB resale prices, grants, eligibility or BTO launches, or pick a place on the map. Every number comes from recorded data, and you can check it.");
+if (window.DEMO) $("starters").hidden = true; // the public demo has no chat
+else for (const question of ["What does a 4-room flat cost near Bishan MRT?", "Find 5-room flats under $700,000 in Punggol",
+  "What grants can a first-timer couple get?", "Which BTO flats launched in Toa Payoh, and what do they cost?"]) {
+  const button = document.createElement("button");
+  button.type = "button"; button.className = "secondary"; button.textContent = question;
+  button.onclick = () => ask(question);
+  $("starters").appendChild(button);
+}
+if (matchMedia("(max-width: 800px)").matches) $("price-filters").open = false; // a phone keeps the map in view; the summary still says what is shown
 startMap();

@@ -12,7 +12,7 @@ from datetime import date, timedelta
 from pathlib import Path
 
 from ask_hdb import sun
-from ask_hdb.api import amenities, buildings, mapdata
+from ask_hdb.api import amenities, buildings, history, mapdata
 
 ROOT = Path(__file__).resolve().parents[1]
 STATIC = ROOT / "src/ask_hdb/api/static"
@@ -34,6 +34,8 @@ def place_bundle(selection):
     """Everything the page asks about one place, so the demo needs one file per click."""
     bundle = {"card": mapdata.card(selection), "schools": mapdata.schools_nearby(selection),
               "around": {f"{km:g}": mapdata.around(selection, km) for km in RADII}, "nearby": {}, "routes": {}}
+    if selection["kind"] == "block":
+        bundle["history"] = history.block_history(selection["id"])
     for kind in TYPES:
         listing = amenities.nearby(selection["kind"], selection["id"], kind, 3)
         bundle["nearby"][kind] = listing

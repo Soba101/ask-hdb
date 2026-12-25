@@ -27,8 +27,18 @@ export function initSheet({ chat = () => {} } = {}) {
     app.style.setProperty("--sheet-h", value + "px");
     side.dataset.dragging = "true";
   }
-  function snap(next, focus = false) {
+  // setPadding stops a running flight, so a sheet that resizes while the map flies to a place waits for the flight to land.
+  let waiting = null;
+  function makeRoom(apply) {
+    if (!map?.isMoving?.()) { waiting = null; apply(); return; }
+    if (!waiting) map.once("moveend", () => { const last = waiting; waiting = null; if (enabled) last?.(); });
+    waiting = apply;
+  }
+  let clear = Infinity; // height of the map that no panel covers
+  // recentre: only when the reader raises the sheet. A route, an answer or a resize keeps the view it has.
+  function snap(next, focus = false, recentre = false) {
     if (!enabled) return;
+    const before = state;
     state = wide.matches ? 2 : Math.max(0, Math.min(2, next));
     preview(points()[state]);
     delete side.dataset.dragging;
@@ -39,11 +49,16 @@ export function initSheet({ chat = () => {} } = {}) {
     handle.setAttribute("aria-label", "Results, " + ["peek", "half height", "full height"][state] +
       (state === 2 ? ". Press to collapse." : ". Press to expand."));
     // Wide: the panel sits at the left, so the map keeps clear of it on the left. Phone: clear of the sheet at the bottom.
-    map?.setPadding(wide.matches
+    const room = wide.matches
       ? { top: 0, left: Math.round(side.getBoundingClientRect().right) + 12, right: 0, bottom: 0 }
-      : { top: enabled ? Math.round(Math.max($("chips").getBoundingClientRect?.().bottom || 0, $("chip-detail").getBoundingClientRect?.().bottom || 0)) + 8 : 0, left: 0, right: 0, bottom: pixels });
+      : { top: Math.round(Math.max($("chips").getBoundingClientRect?.().bottom || 0, $("chip-detail").getBoundingClientRect?.().bottom || 0)) + 8, left: 0, right: 0, bottom: pixels };
+    clear = wide.matches ? Infinity : window.innerHeight - room.top - room.bottom;
     // A taller sheet must not cover the picked place: centre it in the part of the map that stays clear.
-    if (!wide.matches && state > 0 && place?.lng != null) map?.easeTo({ center: [place.lng, place.lat], duration: 250, essential: false });
+    const centre = recentre && !wide.matches && state > before && place?.lng != null ? [place.lng, place.lat] : null;
+    makeRoom(() => {
+      map?.setPadding(room);
+      if (centre) map?.easeTo({ center: centre, duration: 250, essential: false });
+    });
     if (focus && state > 0) $("tab-chat").focus({ preventScroll: true }); // a place keeps its card in view
   }
   function move(node, parent) { parent.append(node); }
@@ -86,7 +101,7 @@ export function initSheet({ chat = () => {} } = {}) {
     move($("sun-panel"), $("sun-bar"));
     for (const node of [note, $("building-error"), $("sun-panel-limits")]) move(node, $("sheet-notes"));
     cancelDrag = sheetGestures({ handles: [peek], button: handle, content, active: () => enabled && !wide.matches,
-      height: () => pixels, points, snap, preview });
+      height: () => pixels, points, snap: (next, focus) => snap(next, focus, true), preview });
     // Selection chips and layer details change height without a window resize.
     observer = new ResizeObserver(() => {
       app.style.setProperty("--topbar-bottom", $("topbar").getBoundingClientRect().bottom + "px");
@@ -116,7 +131,7 @@ export function initSheet({ chat = () => {} } = {}) {
   }
   function layout() { if (mobile.matches && !enabled) enter(); else if (!mobile.matches && enabled) leave(); }
   mobile.addEventListener("change", layout);
-  wide.addEventListener("change", () => { if (enabled) snap(wide.matches ? 2 : 1); }); // leaving the panel opens the phone sheet half way
+  wide.addEventListener("change", () => { if (enabled) { header.hidden = selected && !wide.matches; snap(wide.matches ? 2 : 1); } }); // leaving the panel opens the phone sheet half way
   window.addEventListener("resize", () => { if (enabled) snap(state); });
   window.visualViewport?.addEventListener("resize", () => {
     if (!enabled) return;
@@ -133,7 +148,7 @@ export function initSheet({ chat = () => {} } = {}) {
     else if (event.key === "Escape" && wide.matches && selected) { event.preventDefault(); $("card-close").click(); } // a wide panel has no steps: Esc closes the card
     else if (fromHandle && ["ArrowUp", "ArrowDown", "Enter", " "].includes(event.key)) {
       event.preventDefault();
-      snap(event.key === "ArrowDown" ? state - 1 : event.key === "ArrowUp" ? state + 1 : (state + 1) % 3);
+      snap(event.key === "ArrowDown" ? state - 1 : event.key === "ArrowUp" ? state + 1 : (state + 1) % 3, false, true);
     }
   });
   // Content is inert at peek, so only the peek area can take focus; keyboard entry from outside raises it.
@@ -142,7 +157,7 @@ export function initSheet({ chat = () => {} } = {}) {
   side.addEventListener("pointerdown", () => { pressing = true; }, true);
   for (const type of ["pointerup", "pointercancel"]) side.addEventListener(type, () => { pressing = false; }, true);
   side.addEventListener("focusin", (event) => {
-    if (enabled && state === 0 && !pressing && peek.contains(event.target) && !side.contains(event.relatedTarget)) snap(1);
+    if (enabled && state === 0 && !pressing && peek.contains(event.target) && !side.contains(event.relatedTarget)) snap(1, false, true);
   });
   // Escape in the search bar steps the sheet down too.
   $("topbar").addEventListener("keydown", (event) => {
@@ -152,12 +167,12 @@ export function initSheet({ chat = () => {} } = {}) {
   layout();
   return {
     select,
-    section: () => { if (enabled && state < 1) snap(1); },
+    section: () => { if (enabled && state < 1) snap(1, false, true); },
     // A route needs the map: show it above a half-height sheet, not behind a full one.
     route: () => { if (enabled && state !== 1) snap(1); },
     answer: () => { if (enabled) { chat(); snap(1); } },
     setMap(value) { map = value; if (enabled) snap(state); },
-    // setPadding in snap() already clears the sheet, so fitBounds needs only the plain gap.
-    padding: (gap) => gap,
+    // setPadding in snap() already clears the panels. Above a half sheet the clear strip is low, so a full gap would leave no room to fit into.
+    padding: (gap) => Math.min(gap, Math.max(12, Math.round(clear / 5))),
   };
 }

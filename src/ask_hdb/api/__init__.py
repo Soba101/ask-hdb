@@ -19,7 +19,7 @@ from langchain_core.messages import AIMessage, HumanMessage
 from pydantic import BaseModel, Field
 
 from ask_hdb import agent, policy
-from ask_hdb.api import amenities, buildings, mapdata
+from ask_hdb.api import amenities, buildings, history, mapdata
 from ask_hdb.api.compression import GZipMiddleware
 from ask_hdb.api.points import map_actions, map_points
 
@@ -188,6 +188,7 @@ def create_app():
     app.add_middleware(GZipMiddleware, minimum_size=1000)
     app.include_router(buildings.router)
     app.include_router(amenities.router)
+    app.include_router(history.router)
 
     @app.get("/map/features")
     def map_features():
