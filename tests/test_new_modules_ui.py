@@ -18,6 +18,8 @@ from ask_hdb.rules import BuyerProfile, Flat, grants, loan
 from ask_hdb.tools import load_sales
 
 STATIC = Path("src/ask_hdb/api/static")
+# The sales and place tables are git-ignored, so CI has no copy: tests that read them skip there.
+needs_data = pytest.mark.skipif(not Path("data/clean/resale.parquet").exists(), reason="needs the local data/clean tables")
 
 
 def search_sample():
@@ -61,7 +63,7 @@ def evidence_sample():
     }
 
 
-@pytest.mark.parametrize("module", ["search", "evidence", "town-prices"])
+@pytest.mark.parametrize("module", [pytest.param("search", marks=needs_data), pytest.param("evidence", marks=needs_data), "town-prices"])
 def test_new_module_offline(tmp_path, module):
     node = shutil.which("node")
     if node is None:

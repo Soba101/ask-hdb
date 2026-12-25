@@ -9,6 +9,8 @@ from ask_hdb.api import mapdata
 
 ROOT = Path(__file__).resolve().parents[1]
 FLAT_TYPES = ("3 ROOM", "4 ROOM", "5 ROOM", "EXECUTIVE")
+# The sales and place tables are git-ignored, so CI has no copy: tests that read them skip there.
+needs_data = pytest.mark.skipif(not Path("data/clean/resale.parquet").exists(), reason="needs the local data/clean tables")
 
 
 @pytest.fixture(scope="module")
@@ -29,6 +31,7 @@ def expected_town(rows, blocks, town):
             "lng": round(float(positions.lng.median()), 5)}
 
 
+@needs_data
 @pytest.mark.parametrize("flat_type", FLAT_TYPES)
 @pytest.mark.parametrize("town", ["BISHAN", "TAMPINES"])
 def test_real_town_medians_match_pandas(real_tables, monkeypatch, flat_type, town):

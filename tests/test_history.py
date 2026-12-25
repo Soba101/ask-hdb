@@ -12,9 +12,12 @@ from fastapi.testclient import TestClient
 from ask_hdb import api
 
 BLOCK = "blk_101_bishan-st-12"
+# The sales and place tables are git-ignored, so CI has no copy: tests that read them skip there.
+needs_data = pytest.mark.skipif(not Path("data/clean/resale.parquet").exists(), reason="needs the local data/clean tables")
 client = TestClient(api.create_app())  # no `with`: the model warm-up must not run
 
 
+@needs_data
 def test_history_matches_the_parquet_newest_first():
     raw = pd.read_parquet(Path(__file__).parents[1] / "data/clean/resale.parquet")
     mine = raw[raw.block_id == BLOCK]
@@ -34,6 +37,7 @@ def test_history_matches_the_parquet_newest_first():
     assert client.get(f"/history/block/{BLOCK}").json() == body
 
 
+@needs_data
 def test_history_unknown_block_is_404():
     assert client.get("/history/block/blk_nothing").status_code == 404
     assert client.get("/history/block/mrt_ew2").status_code == 404
