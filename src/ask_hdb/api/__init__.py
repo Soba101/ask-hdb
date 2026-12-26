@@ -166,7 +166,8 @@ def load_local_model():
         return
     LOADED["at"] = time.time()
     base = os.getenv("LOCAL_LLM_URL", "http://localhost:11434/v1").removesuffix("/").removesuffix("/v1")
-    body = json.dumps({"model": os.getenv("LLM_MODEL", "qwen3.5-9b-16k"), "keep_alive": os.getenv("MODEL_KEEP_ALIVE", "30m")})
+    # No keep_alive: on a model that Ollama is about to unload it cancels the unload, and every other model then waits for hours.
+    body = json.dumps({"model": os.getenv("LLM_MODEL", "qwen3.5-9b-16k")})
     try:
         urllib.request.urlopen(urllib.request.Request(base + "/api/generate", body.encode(), {"Content-Type": "application/json"}), timeout=120).read()
     except OSError as error:  # the model server may be down or not Ollama; a visitor sees that only if they reach it
