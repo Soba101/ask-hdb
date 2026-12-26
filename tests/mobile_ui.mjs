@@ -45,12 +45,16 @@ import { readFileSync } from "node:fs";
 const css = readFileSync(folder + "/style.css", "utf8");
 const ios = css.slice(css.indexOf("The Apple Maps look"));
 for (const rule of ["blur(30px) saturate(180%)", "-webkit-backdrop-filter: blur(30px) saturate(180%)", "border-radius: var(--card-radius) var(--card-radius) 0 0",
-  "width: 36px; height: 5px", "rgba(118, 118, 128, .12)", "rgba(118, 118, 128, .24)", "#0071e3", "#636366", "#aeaeb2", "clip-path: inset(50%)", "text-overflow: ellipsis", "cubic-bezier(.2, .9, .3, 1.1)",
+  "width: 36px; height: 5px", "rgba(118, 118, 128, .12)", "rgba(118, 118, 128, .24)", "#636366", "#aeaeb2", "clip-path: inset(50%)", "text-overflow: ellipsis", "cubic-bezier(.2, .9, .3, 1.1)",
   "data:image/svg+xml", "border-radius: 50%", "#card-sections { display: flex; flex-direction: column", "min-height: 44px", "width: 22px; height: 22px",
-  "height: 4px", "font-size: var(--t-title); font-weight: 700", '"SF Pro Display"', "rgba(255, 255, 255, .9)", "rgba(28, 28, 30, .9)"])
+  "height: 4px", "font-size: var(--t-title); font-weight: 700", '"SF Pro Display"', "--glass: rgba(255, 255, 255, .62)", "--glass: rgba(28, 28, 30, .7)", "blur(12px) saturate(180%)"])
   assert.ok(ios.includes(rule), "missing phone rule: " + rule);
 assert.ok(!/font-weight:\s*500/.test(css), "no weight 500");
 assert.ok(!ios.includes("gradient"), "no new gradients");
+// One blue: a fill and its lighter text shade on dark. No other interface blue may come back.
+assert.match(css, /--blue: #0066cc; --tint: #0066cc;/);
+for (const file of ["style.css", "history.css", "saved.css", "app.js"])
+  assert.ok(!/#(0071e3|0062c9|2997ff|0a84ff|007aff|1d5fd6)/i.test(readFileSync(folder + "/" + file, "utf8")), file + " brings back a second blue");
 // Corners come from the three tokens; the only fixed radii are thin bars and full circles.
 for (const file of ["style.css", "history.css", "saved.css"])
   for (const [, value] of readFileSync(folder + "/" + file, "utf8").matchAll(/border-radius:\s*([^;}]+)/g))
