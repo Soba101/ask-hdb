@@ -18,7 +18,8 @@ def nearest_exit(router, exits):
     for row in exits.itertuples():
         node = router.nearest(row.lat, row.lng)
         if node is not None:
-            starts.setdefault(int(node), row)
+            gap = walk.metres(row.lat, row.lng, router.lat[node], router.lng[node])  # from the path to the exit itself
+            starts[int(node)] = min(starts.get(int(node), (gap, row)), (gap, row), key=lambda item: item[0])
     count = len(router.lat)
     graph = csr_matrix((router.cost, router.dst, router.start), shape=(count, count))
     cost, before, source = dijkstra(graph, indices=list(starts), min_only=True, return_predecessors=True)
@@ -28,9 +29,9 @@ def nearest_exit(router, exits):
         if not np.isfinite(cost[node]):
             break
         previous = before[node]
-        metres[node] = 0 if previous < 0 else metres[previous] + walk.metres(
+        metres[node] = starts[int(node)][0] if previous < 0 else metres[previous] + walk.metres(
             router.lat[previous], router.lng[previous], router.lat[node], router.lng[node])
-    return metres, [starts.get(int(node)) for node in source]
+    return metres, [starts[int(node)][1] if node >= 0 else None for node in source]
 
 
 def build(router, blocks, exits):

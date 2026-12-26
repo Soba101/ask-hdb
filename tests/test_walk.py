@@ -68,9 +68,9 @@ def test_mrt_walk_table_matches_the_router_and_drops_gaps_in_the_map(router, mon
     monkeypatch.syspath_prepend("scripts")
     from build_mrt_walk import build
     blocks = pd.DataFrame([("near", 1.3009, 103.8000), ("far", 1.3500, 103.9000), ("none", None, None)], columns=["block_id", "lat", "lng"])
-    exits = pd.DataFrame([("mrt_a", 1.3000, 103.8018), ("mrt_b", 1.3900, 103.9900)], columns=["place_id", "lat", "lng"])
+    exits = pd.DataFrame([("mrt_a", 1.2995, 103.8018), ("mrt_b", 1.3900, 103.9900)], columns=["place_id", "lat", "lng"])
     got = build(router, blocks, exits).set_index("block_id")
     assert list(got.index) == ["near"]  # no path nearby, or no coordinates: no estimate
-    route = router.route((1.3009, 103.8000), (1.3000, 103.8018))
+    route = router.route((1.3009, 103.8000), (1.2995, 103.8018))  # the exit is 55 m from the path: that part counts too
     assert got.place_id["near"] == "mrt_a" and got.metres["near"] == pytest.approx(route["distance_m"], abs=1)
     assert got.minutes["near"] == math.ceil(route["duration_s"] / 60)
