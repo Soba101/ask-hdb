@@ -315,22 +315,21 @@ def metrics(flat_type):
     sales = load_sales()
     latest = sales.sale_month.max()
     recent = sales[(sales.flat_type == flat_type) & (sales.sale_month > latest - pd.DateOffset(months=METRIC_MONTHS))]
-    grouped = recent.groupby("block_id").resale_price.agg(["median", "count"])
-    per_sqm = (recent.resale_price / recent.floor_area_sqm).groupby(recent.block_id).median()
-    newest = sales.sort_values("sale_month").groupby("block_id").last()
+    counts = recent.groupby("block_id").size().to_dict()
+    medians = recent.groupby("block_id").resale_price.median().to_dict()
+    per_sqm = (recent.resale_price / recent.floor_area_sqm).groupby(recent.block_id).median().to_dict()
+    newest = sales.sort_values("sale_month").groupby("block_id")[["sale_month", "lease_left_months", "lease_commence_year"]].last()
     years = _mop_years()
     walk = load_mrt_walk().minutes.to_dict()
     blocks = {}
-    for block_id, sale in newest.iterrows():
+    for block_id, month, lease_left, lease_start in newest.itertuples():
         # Months left at the data's latest month: the lease left at that block's newest sale, less the months since it.
-        since = (latest.year - sale.sale_month.year) * 12 + latest.month - sale.sale_month.month
-        row = [None, 0, max(0, int(sale.lease_left_months - since) // 12), _mop_code(sale.lease_commence_year, latest.year, years), None, None, walk.get(block_id)]
-        if block_id in grouped.index:
-            row[1] = int(grouped.loc[block_id, "count"])
-            if row[1] >= METRIC_MIN_SALES:
-                row[0] = int(grouped.loc[block_id, "median"])
-                row[4] = int(round(per_sqm.loc[block_id]))  # noqa: RUF046 - numpy floats may not round to a plain int; median price per sqm
-                row[5] = int(round(per_sqm.loc[block_id] / SQFT_PER_SQM))  # noqa: RUF046 - the same median per sq ft
+        since = (latest.year - month.year) * 12 + latest.month - month.month
+        row = [None, counts.get(block_id, 0), max(0, int(lease_left - since) // 12), _mop_code(lease_start, latest.year, years), None, None, walk.get(block_id)]
+        if row[1] >= METRIC_MIN_SALES:
+            row[0] = int(medians[block_id])
+            row[4] = round(per_sqm[block_id])  # median price per sqm
+            row[5] = round(per_sqm[block_id] / SQFT_PER_SQM)  # the same median per sq ft
         blocks[block_id] = row
     return {"flat_type": flat_type, "window_months": METRIC_MONTHS, "min_sales": METRIC_MIN_SALES,
             "as_of": f"{latest:%Y-%m}", "blocks": blocks, "towns": _town_medians(recent), "mop_years": years,
