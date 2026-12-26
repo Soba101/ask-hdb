@@ -9,7 +9,6 @@ from collections import deque
 
 import openai
 from dotenv import load_dotenv
-from langchain_anthropic import ChatAnthropic
 from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_google_genai.chat_models import ChatGoogleGenerativeAIError
 from langchain_openai import ChatOpenAI
@@ -41,6 +40,8 @@ def _single():
         return ChatOpenAI(**options, **({"api_key": key} if key else {}),
                           **({"base_url": url} if url else {}))
     if provider == "anthropic":
+        # 32 MB and over a second to load, so only when it is used.
+        from langchain_anthropic import ChatAnthropic
         return ChatAnthropic(**options, **({"api_key": key} if key else {}),
                              **({"base_url": url} if url else {}))
     raise ValueError("LLM_PROVIDER must be local, openai or anthropic")

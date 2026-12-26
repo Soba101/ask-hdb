@@ -6,12 +6,12 @@ const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "
 
 const monthName = (ym) => MONTHS[Number(ym.slice(5)) - 1] + " " + ym.slice(0, 4);
 const monthIndex = (ym) => Number(ym.slice(0, 4)) * 12 + Number(ym.slice(5)) - 1;
-const money = (n) => "$" + Math.round(n).toLocaleString("en-SG");
+export const money = (n) => "$" + Math.round(n).toLocaleString("en-SG");
 const storeys = (s) => s.replace("-", "–");
-const typeName = (t) => t.toLowerCase().replace(/(^|[ -])\w/g, (c) => c.toUpperCase());
+export const typeName = (t) => t.toLowerCase().replace(/(^|[ -])\w/g, (c) => c.toUpperCase());
 const count = (n) => n + (n === 1 ? " sale" : " sales");
 
-function el(tag, className, text) {
+export function el(tag, className, text) {
   const node = document.createElement(tag);
   if (className) node.className = className;
   if (text != null) node.textContent = text;

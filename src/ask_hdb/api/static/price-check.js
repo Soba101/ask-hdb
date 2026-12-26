@@ -1,15 +1,9 @@
 // An asking price next to recent similar sales. The server picks and counts the sales; this file only shows them.
-const money = (n) => "$" + Math.round(n).toLocaleString("en-SG");
-const typeName = (t) => t.toLowerCase().replace(/(^|[ -])\w/g, (c) => c.toUpperCase());
+import { el, money, typeName } from "./history.js";
+
 const WHERE = { block: "in this block", street: "on this street", town: "in this town" };
 const PLACE = { below_p25: "Lower than most similar sales", within_middle_half: "In the usual range of similar sales", above_p75: "Higher than most similar sales" };
 
-function el(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text != null) node.textContent = text;
-  return node;
-}
 function field(label, control) {
   const box = el("label", null, label);
   box.append(control);

@@ -12,7 +12,7 @@ def clean_env(monkeypatch):
                  "GROQ_API_KEY", "OPENROUTER_API_KEY"):
         monkeypatch.delenv(name, raising=False)
     monkeypatch.setattr(llm, "ChatOpenAI", lambda **kwargs: ("openai", kwargs))
-    monkeypatch.setattr(llm, "ChatAnthropic", lambda **kwargs: ("anthropic", kwargs))
+    monkeypatch.setattr("langchain_anthropic.ChatAnthropic", lambda **kwargs: ("anthropic", kwargs))
 
 
 def test_local_defaults():

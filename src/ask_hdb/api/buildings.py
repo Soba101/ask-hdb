@@ -21,14 +21,8 @@ PATH = ROOT / "data/clean/buildings.geojson"
 router = APIRouter()
 
 
-@lru_cache(maxsize=1)
-def features():
-    # Exceptions are not cached: a missing file can be built without restarting the app.
-    return json.loads(PATH.read_text())
-
-
-@lru_cache(maxsize=1)
 def raw():
+    # Not cached: 18 MB that only a client without gzip needs again.
     return PATH.read_bytes()
 
 
@@ -40,7 +34,10 @@ def zipped():
 
 @lru_cache(maxsize=1)
 def index():
-    return {f["properties"]["block_id"]: f["properties"] for f in features()["features"]}
+    # Exceptions are not cached: a missing file can be built without restarting the app.
+    # The outlines are dropped while parsing: only the browser draws them, and as Python lists they take over 100 MB.
+    data = json.loads(raw(), object_hook=lambda item: None if "coordinates" in item else item)
+    return {f["properties"]["block_id"]: f["properties"] for f in data["features"]}
 
 
 def metadata(key):

@@ -118,7 +118,9 @@ class Router:
     def __init__(self, path):
         data = np.load(Path(path), allow_pickle=False)
         self.lat, self.lng = data["lat"], data["lng"]
-        self.kind, self.name = data["way_kind"], data["way_name"]
+        # Fixed-width text arrays take 94 MB; lists that share one string per distinct name take about 4 MB.
+        shared = {}
+        self.kind, self.name = ([shared.setdefault(text, text) for text in map(str, data[key])] for key in ("way_kind", "way_name"))
         a, b, length, cost, way = data["a"], data["b"], data["length"], data["cost"], data["way"]
         count = len(self.lat)
         # Both directions, in compressed form: neighbours of node n are start[n]:start[n + 1] of the sorted arrays.
@@ -128,10 +130,10 @@ class Router:
         self.length = np.concatenate([length, length])[order]
         self.cost = np.concatenate([cost, cost])[order]
         self.way = np.concatenate([way, way])[order]
-        self.start = np.searchsorted(src[order], np.arange(count + 1))
+        self.start = np.searchsorted(src[order], np.arange(count + 1)).astype(np.int32)
         # A grid of 0.001 degree (about 110 m) cells, as sorted arrays: cheap in memory and quick to search.
         keys = self._key((self.lat * 1000).astype(np.int64), (self.lng * 1000).astype(np.int64))
-        self.cell_order = np.argsort(keys, kind="stable")
+        self.cell_order = np.argsort(keys, kind="stable").astype(np.int32)
         self.cell_keys = keys[self.cell_order]
 
     @staticmethod
@@ -216,16 +218,16 @@ class Router:
     def steps(self, pieces, nodes):
         out = []
         for i, (way, metre, u, v, *_rest) in enumerate(pieces):
-            name = str(self.name[way]) or {"steps": "the stairs", "footway": "the footpath", "path": "the path",
-                                           "pedestrian": "the walkway", "service": "the service road"}.get(str(self.kind[way]), "the path")
-            if str(self.kind[way]) == "steps":
+            name = self.name[way] or {"steps": "the stairs", "footway": "the footpath", "path": "the path",
+                                           "pedestrian": "the walkway", "service": "the service road"}.get(self.kind[way], "the path")
+            if self.kind[way] == "steps":
                 text = "Take the stairs"
             elif i == 0:
                 text = f"Head {self.compass(self.bearing(u, v))} on {name}"
             else:
                 turn = (self.bearing(u, v) - self.bearing(pieces[i - 1][4], pieces[i - 1][5])) % 360
                 text = f"{self.turn_word(turn)} onto {name}"
-            out.append({"text": text, "road": str(self.name[way]), "distance_m": round(metre)})
+            out.append({"text": text, "road": self.name[way], "distance_m": round(metre)})
         return out
 
     def bearing(self, u, v):
