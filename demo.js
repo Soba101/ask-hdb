@@ -37,10 +37,11 @@
       const date = url.searchParams.get("date") || today();
       return json({ date, facades: [], limits: "Direct-sun hours for each block are not in the demo; the 3D sun and shadows are." });
     }
-    if (["card", "schools", "around", "nearby", "route"].includes(head)) {
+    if (["card", "schools", "around", "nearby", "route", "history"].includes(head)) {
       const data = await bundle(kind, id);
       if (!data) return json({ detail: "Unknown place." }, 404);
       if (head === "card") return json(data.card);
+      if (head === "history") return data.history ? json(data.history) : json({ detail: "Unknown place." }, 404);
       if (head === "schools") return json(data.schools);
       if (head === "around") return json(data.around[String(Number(url.searchParams.get("km")))] || { km: 0, counts: {}, limits: [] });
       if (head === "nearby") return json(data.nearby[url.searchParams.get("type")] || { items: [], limits: [], source: "", as_of: "" });
@@ -55,7 +56,7 @@
       "Chat is paused because the free model limit is reached.";
     if (form) form.before(note);
     const question = document.getElementById("question");
-    if (question) question.placeholder = "Chat is paused in this demo";
+    if (question) question.placeholder = "Find a block or a town";
     // The page's own notice describes the live app; in the demo nothing is sent to a model and routes are not from OneMap.
     const own = document.getElementById("notice");
     const credits = [...document.querySelectorAll(".notice")].find((n) => n.textContent.startsWith("Data:"));

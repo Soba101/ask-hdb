@@ -2,6 +2,7 @@
 import { clearBuildingCard, showBuildingFacts, openBuildingSun } from "./building-card.js";
 import { initCardMap } from "./card-map.js";
 import { initAmenityCard } from "./amenity-card.js";
+import { renderHistory } from "./history.js";
 const $ = (id) => document.getElementById(id);
 const SECTIONS = [["Prices", "card-prices"], ["Lease", "card-lease"], ["Floor plans and Street View", "card-plans"], ["More information", "card-more"], ["Sun and facing", "card-facing"],
   ["Schools", "schools"], ["Nearby", "card-nearby"]];
@@ -47,7 +48,8 @@ export function initCard({ mapLayer, metrics, ask, areaUnit = () => "sqm", onSel
     $("metric-prices").replaceChildren(); $("metric-lease").replaceChildren();
     if (current.kind !== "block") {
       const source = current.kind === "bto" ? "BTO project data" : "Place data · straight-line counts";
-      facts.facts.slice(0, 2).forEach((fact) => headline(fact, source));
+      // The subtitle already names the kind of place, so a tile must not repeat it.
+      facts.facts.slice(0, 2).filter((fact) => fact !== $("card-subtitle").textContent).forEach((fact) => headline(fact, source));
       return;
     }
     const row = data?.blocks[current.id];
@@ -89,7 +91,9 @@ export function initCard({ mapLayer, metrics, ask, areaUnit = () => "sqm", onSel
     info.limits.forEach((text) => line("more-limits", text));
     line("more-limits", "Source: " + info.source);
   }
+  let sales = null; // the open block's sales history view
   function refreshAreas() {
+    sales?.refresh();
     $("more-observed").replaceChildren();
     for (const item of facts?.more_info?.observed || []) {
       const areas = [range(...item.area_sqm, "sqm"), range(...item.area_sqft, "sq ft")];
@@ -129,10 +133,10 @@ export function initCard({ mapLayer, metrics, ask, areaUnit = () => "sqm", onSel
       (data.schools.length > inside ? " (+" + (data.schools.length - inside) + " borderline)" : "");
   }
   function reset() {
-    cardRequest++; sectionRequest++; clearBuildingCard(); current = null; facts = null;
+    cardRequest++; sectionRequest++; clearBuildingCard(); current = null; facts = null; sales = null;
     renderedMetrics = null; // A new selection needs its own summary even with cached metrics.
     for (const id of ["card-facts", "card-actions", "card-limits", "card-sections", "price-facts", "lease-facts",
-      "nearby-facts", "metric-prices", "metric-lease", "metrics-limits", "schools-list", "schools-limits", "more-facts", "more-observed", "more-limits"]) $(id).replaceChildren();
+      "nearby-facts", "metric-prices", "metric-lease", "metrics-limits", "schools-list", "schools-limits", "more-facts", "more-observed", "more-limits", "block-history"]) $(id).replaceChildren();
     $("more-observed-title").hidden = true;
     SECTIONS.forEach(([, id]) => { $(id).hidden = true; });
     $("schools-summary").textContent = "Primary schools within 2 km";
@@ -150,7 +154,7 @@ export function initCard({ mapLayer, metrics, ask, areaUnit = () => "sqm", onSel
     $("streetview-link").href = Number.isFinite(point.lat) && Number.isFinite(point.lng)
       ? "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=" + encodeURIComponent(point.lat + "," + point.lng)
       : "https://www.google.com/maps"; // no coordinates: plain Maps, never a broken viewpoint
-    $("card-title").textContent = point.label; $("card-subtitle").textContent = "Loading details…";
+    $("card-title").textContent = point.label.replace(/ \((MRT|LRT|primary school)\)$/, ""); $("card-subtitle").textContent = "Loading details…";
     const path = encodeURIComponent(point.kind) + "/" + encodeURIComponent(point.id);
     let schoolData;
     const schools = () => schoolData ||= get("/schools/" + path).then((data) => {
@@ -194,6 +198,15 @@ export function initCard({ mapLayer, metrics, ask, areaUnit = () => "sqm", onSel
         if (sectionMine !== sectionRequest || mine !== cardRequest) return;
         if (id === "card-facing") await openBuildingSun(point);
         if (id === "card-nearby") await map.nearby();
+        if (id === "card-prices") {
+          try {
+            const data = await get("/history/" + path);
+            if (sectionMine === sectionRequest && mine === cardRequest) sales = renderHistory($("block-history"), data, { areaUnit });
+          } catch (error) {
+            loaded = false; // opening the section again retries
+            if (sectionMine === sectionRequest) $("block-history").textContent = "The sales history could not be loaded.";
+          }
+        }
         if (id === "schools") {
           try {
             const data = await schools();

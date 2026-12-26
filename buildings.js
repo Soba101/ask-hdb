@@ -38,7 +38,17 @@ export function initBuildings(map) {
   addBtoPins(map);
   const toggle = $("toggle-3d"), panel = $("sun-panel");
   let enabled = false, outlines = null, loading = false, failed = false, shadows = null, wanted = false;
-  let mode = "type", written = null, writtenColumn = 0, shadeColumn = 0, rows = {}, color = SUN_COLOR, oldLight = null, oldPitch = 0;
+  let mode = "type", written = null, writtenColumn = 0, shadeColumn = 0, rows = {}, color = SUN_COLOR, oldLight = null, oldPitch = 0, shown = true, lastSun = null;
+
+  // The legend can hide blocks; that must hold for the 3D shapes and their shadows too.
+  function showBlocks(on = shown) {
+    shown = on;
+    if (!outlines) return;
+    map.setLayoutProperty("buildings", "visibility", enabled && shown ? "visible" : "none");
+    if (!enabled) lastSun = null;
+    shadows.setEnabled(enabled && shown);
+    if (enabled && shown && lastSun) shadows.update(lastSun); // switching shadows off forgets the sun
+  }
 
   function paint() {
     if (!outlines) return;
@@ -55,11 +65,13 @@ export function initBuildings(map) {
       map.setFeatureState({ source: "buildings", id: f.id }, { exposure });
     }
     paint();
+    lastSun = sun;
     shadows?.update(sun);
   }
 
   const clock = initSunControls(renderSun, () => {
     if (enabled) map.setLight({ intensity: 0 });
+    lastSun = null;
     shadows?.update(null);
     // Clear old sunlight so a failed date request cannot show yesterday's geometry under a new date.
     if (outlines) for (const f of outlines.features) map.setFeatureState({ source: "buildings", id: f.id }, { exposure: 0 });
@@ -109,10 +121,9 @@ export function initBuildings(map) {
       loading = false; toggle.disabled = false;
       enabled = on;
       panel.hidden = !enabled;
-      shadows.setEnabled(enabled);
       toggle.classList.toggle("on", enabled);
       toggle.setAttribute("aria-pressed", String(enabled));
-      map.setLayoutProperty("buildings", "visibility", enabled ? "visible" : "none");
+      showBlocks();
       map.setLayoutProperty("bto-sites", "visibility", enabled ? "visible" : "none");
       // Blocks without an outline stay as points, so nothing disappears from the budget view.
       map.setFilter("blocks", enabled ? ["!", ["in", ["get", "id"], ["literal", outlines.features.map((f) => f.id)]]] : null);
@@ -139,5 +150,5 @@ export function initBuildings(map) {
     if (map.getPitch() > 10 && !(failed && !outlines)) return setEnabled(true, { ease: false });
     if (map.getPitch() < 3) { clock.stop(); return setEnabled(false, { ease: false }); }
   });
-  return { setMetrics };
+  return { setMetrics, showBlocks };
 }

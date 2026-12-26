@@ -1,0 +1,27 @@
+/* Recorded sales of one block. Only shared variables, so light and dark need no rules of their own. */
+.hist-seg { display: flex; flex-wrap: wrap; gap: 2px; padding: 2px; background: var(--fill); border-radius: 10px; }
+.hist-seg button { flex: 1 1 auto; min-height: 44px; padding: 4px 8px; background: transparent; border: 0; border-radius: 8px;
+  color: var(--text); font-size: var(--t-foot); }
+.hist-seg button[aria-pressed="true"] { background: var(--ios-blue); color: #fff; }
+.hist-summary { font-size: var(--t-sub); margin: 8px 0; }
+.hist-chart { position: relative; max-width: 480px; }
+/* pan-y: a finger can still scroll the panel when it starts on the chart. */
+.hist-svg { display: block; width: 100%; height: auto; touch-action: pan-y; }
+.hist-grid { stroke: var(--line); stroke-width: .5; }
+.hist-tick { fill: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+.hist-dot { fill: var(--ios-blue); fill-opacity: .8; }
+.hist-dot-on { fill-opacity: 1; stroke: var(--text); stroke-width: 2; }
+.hist-median { fill: none; stroke: var(--text); stroke-width: 1.25; stroke-linejoin: round; }
+.hist-tip { position: absolute; z-index: 1; width: max-content; max-width: 100%; padding: 4px 8px; background: var(--panel);
+  color: var(--text); border: 1px solid var(--line); border-radius: 8px; font-size: var(--t-cap); pointer-events: none; }
+.hist-key, .hist-note { color: var(--muted); font-size: var(--t-cap); margin: 4px 0 8px; }
+/* The card breaks words anywhere; figures must stay whole, and a narrow screen scrolls the table instead. */
+.hist-table-wrap { overflow-x: auto; overflow-wrap: normal; }
+.hist-table { width: 100%; border-collapse: collapse; font-size: var(--t-cap); font-variant-numeric: tabular-nums; }
+.hist-table th, .hist-table td { padding: 6px 4px 6px 0; border-bottom: .5px solid var(--line); text-align: right; white-space: nowrap; }
+.hist-table th { color: var(--muted); font-weight: 600; }
+.hist-table :is(th, td):nth-child(-n+2) { text-align: left; }
+.hist-caption { text-align: left; color: var(--muted); font-size: var(--t-cap); }
+.hist-more { width: 100%; min-height: 44px; margin-top: 8px; background: var(--fill); border: 0; border-radius: 10px;
+  color: var(--tint); font-size: var(--t-sub); }
+.hist-empty { color: var(--muted); font-size: var(--t-sub); }

@@ -3,9 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Ask HDB</title>
+<title>Ask HDB: resale prices, grants and BTO on a map</title>
+<meta name="description" content="Ask about HDB resale prices, grants, BTO launches and what is nearby. Every number comes from recorded data, not from the model.">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="stylesheet" href="vendor/maplibre/maplibre-gl.css">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="history.css">
+<link rel="stylesheet" href="saved.css">
 </head>
 <body>
 <div id="app">
@@ -17,12 +21,12 @@
     <div id="chip-detail"></div>
     <div id="sun-bar"></div>
     <div id="map-controls">
-    <p class="legend">
-      <span class="legend-item"><span class="dot block"></span>Block</span>
-      <span class="legend-item"><span class="dot mrt"></span>MRT/LRT</span>
-      <span class="legend-item"><span class="dot school"></span>School</span>
-      <span class="legend-item"><span class="dot bto"></span><span>BTO launched<span class="legend-note">&nbsp;(approximate site)</span></span></span>
-      <span class="legend-item"><span class="dot bto-up"></span><span>Upcoming BTO<span class="legend-note">&nbsp;(not on sale yet)</span></span></span>
+    <p class="legend" role="group" aria-label="Show or hide places on the map">
+      <button type="button" class="legend-item" data-kind="block" aria-pressed="true"><span class="dot block"></span>Block</button>
+      <button type="button" class="legend-item" data-kind="mrt" aria-pressed="true"><span class="dot mrt"></span>MRT/LRT</button>
+      <button type="button" class="legend-item" data-kind="school" aria-pressed="true"><span class="dot school"></span><span>School<span class="legend-zoom">&nbsp;(zoom in)</span></span></button>
+      <button type="button" class="legend-item" data-kind="bto" aria-pressed="true"><span class="dot bto"></span><span>BTO launched<span class="legend-note">&nbsp;(approximate site)</span></span></button>
+      <button type="button" class="legend-item" data-kind="bto-up" aria-pressed="true"><span class="dot bto-up"></span><span>Upcoming BTO<span class="legend-note">&nbsp;(not on sale yet)</span></span></button>
     </p>
     <div id="layers" class="layers" role="group" aria-label="Colour the blocks">
       <div class="seg">
@@ -55,21 +59,32 @@
       </div>
       </details>
       <div id="price-controls" hidden>
-        <label>Flat type
-          <select id="flat-type">
-            <option value="3 ROOM">3-room</option><option value="4 ROOM" selected>4-room</option><option value="5 ROOM">5-room</option><option value="EXECUTIVE">Executive</option>
-          </select>
-        </label>
-        <label>Show
-          <select id="price-unit">
-            <option value="total" selected>Total price</option><option value="sqm">Per sqm</option><option value="sqft">Per sq ft</option>
-          </select>
-        </label>
-        <label>Budget up to <b id="budget-label"></b>
-          <input id="budget" type="range" step="10000">
-        </label>
+        <details id="price-filters" class="filters" open>
+          <summary><span id="price-summary">Loading prices…</span></summary>
+          <div class="filter-grid">
+            <label>Flat type
+              <select id="flat-type">
+                <option value="3 ROOM">3-room</option><option value="4 ROOM" selected>4-room</option><option value="5 ROOM">5-room</option><option value="EXECUTIVE">Executive</option>
+              </select>
+            </label>
+            <label>Show
+              <select id="price-unit">
+                <option value="total" selected>Total price</option><option value="sqm">Per sqm</option><option value="sqft">Per sq ft</option>
+              </select>
+            </label>
+            <label>Lease left
+              <select id="min-lease">
+                <option value="0" selected>Any</option><option value="60">60+ years</option><option value="70">70+ years</option><option value="80">80+ years</option><option value="90">90+ years</option>
+              </select>
+            </label>
+            <label class="wide">Budget up to <b id="budget-label"></b>
+              <input id="budget" type="range" step="10000" disabled>
+            </label>
+          </div>
+        </details>
         <div class="ramp"><span id="ramp-low">cheaper</span><i></i><span id="ramp-high">dearer</span></div>
-        <p class="small">Colours compare blocks by their median for this flat type (10th to 90th percentile), as a total or per sqm or sq ft; grey: no median or above your total-price budget.</p>
+        <details class="small"><summary>What the colours mean</summary>
+          <p class="small">Colours compare blocks by their median for this flat type (10th to 90th percentile), as a total or per sqm or sq ft. Grey: too few sales, above your budget (a total price), or less lease left than you chose.</p></details>
       </div>
       <div id="lease-controls" hidden>
         <div class="steps"><em class="key"><span class="l1"></span>under 60 yrs</em> <em class="key"><span class="l2"></span>60-75</em> <em class="key"><span class="l3"></span>75-90</em> <em class="key"><span class="l4"></span>90+ left</em></div>
@@ -88,11 +103,17 @@
         <h2 id="card-title"></h2>
         <p id="card-subtitle" class="small"></p>
         <ul id="card-facts" class="headline"></ul>
+        <div class="card-tools">
+          <button id="card-save" class="secondary" type="button" aria-pressed="false" hidden>Save</button>
+          <button id="card-compare" class="secondary" type="button" aria-haspopup="dialog" aria-controls="saved" hidden>Compare</button>
+          <button id="card-share" class="secondary" type="button">Share</button>
+          <span id="card-share-note" class="small" role="status"></span>
+        </div>
       </div>
       <div id="card-sections" class="choices" role="group" aria-label="Place details"></div>
       <section id="card-prices" class="card-section" hidden>
         <p class="small">Recorded resale medians, not a valuation.</p>
-        <h3>Prices</h3><ul id="price-facts"></ul><div id="metric-prices"></div><div id="storey-prices"></div>
+        <h3>Prices</h3><div id="block-history"></div><ul id="price-facts"></ul><div id="metric-prices"></div><div id="storey-prices"></div>
       </section>
       <section id="card-lease" class="card-section" hidden><h3>Lease</h3><ul id="lease-facts"></ul><div id="metric-lease"></div></section>
       <section id="card-plans" class="card-section" hidden>
@@ -163,6 +184,7 @@
   <aside id="side">
     <header>
       <h1>Ask HDB</h1>
+      <button id="saved-open" class="secondary" type="button" aria-haspopup="dialog" aria-controls="saved">Saved <span id="saved-count"></span></button>
       <p id="peek-hint"></p>
       <p>Click a block, school or station, then ask about it. Every number comes from a tool.</p>
     </header>
@@ -173,23 +195,27 @@
     </nav>
     <section id="chat" aria-label="Chat">
       <div id="log" role="log" aria-live="polite"></div>
+      <div id="starters" class="starters" role="group" aria-label="Example questions"></div>
       <div id="selected" class="selected" hidden>
         <span>Asking about: <b id="selected-label"></b></span>
         <button id="selected-clear" class="close" aria-label="Stop asking about this place">&times;</button>
       </div>
       <form id="form">
-        <textarea id="question" aria-label="Your question" rows="2" maxlength="1000" placeholder="Ask about a flat, a grant or a place" required></textarea>
+        <textarea id="question" aria-label="Your question" rows="1" maxlength="1000" placeholder="Ask, or find a block" aria-autocomplete="list" aria-controls="suggest" required></textarea>
+        <ul id="suggest" role="listbox" aria-label="Matching places" hidden></ul>
+        <span id="suggest-status" class="sr" role="status"></span>
         <button id="send" type="submit">Send</button>
         <button id="preferences-button" class="secondary" type="button" aria-label="Preferences" aria-haspopup="dialog" aria-controls="preferences" title="Preferences"></button>
       </form>
-      <p id="notice" class="notice">Information only, not financial advice. Nothing you type is stored on the server and this page keeps the chat only until you close it, but your questions are sent to the language model provider to be answered. The map tiles load from OpenStreetMap, which sees your IP address and the area you view.</p>
-      <details id="notices" class="small"><summary>Data credits</summary>
+      <p id="notice" class="notice">Information only, not financial advice. Your questions go to a language model provider. OpenStreetMap serves the map and sees your IP address.</p>
+      <details id="notices" class="small"><summary>Privacy and data credits</summary>
+      <p id="privacy" class="notice">Nothing you type is stored on the server, and this page keeps the chat only until you close it. Saved blocks and preferences stay in this browser. The map tiles load from OpenStreetMap, which sees the area you view.</p>
       <p class="notice">Data: HDB resale and property information and LTA MRT exits (data.gov.sg, Singapore Open Data Licence v1.0); addresses and walking routes from OneMap (Singapore Land Authority); map, bus stops and supermarkets from OpenStreetMap contributors (ODbL).</p>
       <details id="freshness" class="small"><summary>Data sources and last updates</summary><ul id="freshness-list"></ul></details>
       </details>
     </section>
     <section id="evidence" aria-label="Tool results and sources" hidden>
-      <p id="empty" class="muted">Tool calls, results and sources for your question appear here.</p>
+      <p id="empty" class="muted">Ask a question first. The data lookups and official sources behind the answer then show here.</p>
       <div id="tools"></div>
       <div id="sources"></div>
       <ul id="points" class="points" aria-label="Places highlighted on the map"></ul>
@@ -212,6 +238,11 @@
   </select>
   <p id="motion-note">Map movement follows a change after the page reloads.</p>
   <button id="preferences-close" class="secondary" type="button" autofocus>Done</button>
+</dialog>
+<dialog id="saved" aria-labelledby="saved-title">
+  <h2 id="saved-title">Saved blocks</h2>
+  <div id="saved-body"></div>
+  <button id="saved-close" class="secondary" type="button">Done</button>
 </dialog>
 <script src="demo.js"></script>
 <script type="module" src="app.js"></script>
