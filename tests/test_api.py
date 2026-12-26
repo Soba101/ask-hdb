@@ -357,7 +357,7 @@ def test_a_page_visit_loads_the_local_model_at_most_once_a_minute(monkeypatch):
     api.load_local_model()
     api.load_local_model()  # a second visit within the minute sends nothing
     assert [r.full_url for r in sent] == ["http://ollama:11434/api/generate"]
-    assert json.loads(sent[0].data) == {"model": "qwen3.5:9b", "keep_alive": "30m"}
+    assert json.loads(sent[0].data) == {"model": "qwen3.5:9b"}  # a keep_alive here can cancel an unload in progress and block Ollama
     monkeypatch.setitem(api.LOADED, "at", 0.0)
     monkeypatch.setenv("LLM_CHAIN", "gemini,openrouter")  # no local model, nothing to load
     api.load_local_model()
