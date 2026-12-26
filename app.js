@@ -405,6 +405,8 @@ let layerRequest = 0;
 // Which number of a metrics row colours the price layer: 0 total price, 4 per sqm, 5 per sq ft (the budget always compares the total).
 let shadeColumn = 0;
 let minLease = 0; // price layer: blocks with fewer years left are grey
+const ANY_WALK = 999; // also stands for a walk we do not know
+let maxWalk = ANY_WALK; // price layer: blocks with a longer walk to an MRT exit are grey
 const UNITS = { total: [0, ""], sqm: [4, " / sqm"], sqft: [5, " / sq ft"] };
 
 function fmtMoney(n) { return "$" + Math.round(n).toLocaleString("en-SG"); }
@@ -458,15 +460,15 @@ async function applyLayer() {
     const at = (q) => shades[Math.min(shades.length - 1, Math.floor(shades.length * q))];
     $("ramp-low").textContent = fmtMoney(at(0.1)) + suffix;
     $("ramp-high").textContent = fmtMoney(at(0.9)) + suffix;
-    const match = Object.values(data.blocks).filter((r) => r[0] && r[0] <= Number(slider.value) && r[2] >= minLease).length;
+    const match = Object.values(data.blocks).filter((r) => r[0] && r[0] <= Number(slider.value) && r[2] >= minLease && (r[6] ?? ANY_WALK) <= maxWalk).length;
     $("price-summary").textContent = $("flat-type").selectedOptions[0].textContent + " up to " + fmtMoney(Number(slider.value)) +
-      (minLease ? ", " + minLease + "+ years left" : "") + ": " + match.toLocaleString("en-SG") + " blocks";
+      (minLease ? ", " + minLease + "+ years left" : "") + (maxWalk < ANY_WALK ? ", " + maxWalk + " min to MRT" : "") + ": " + match.toLocaleString("en-SG") + " blocks";
   }
   mapLayer.layer(layerMode, data, Number(slider.value || 0));
   const year = data.as_of.slice(0, 4);
   $("mop-end-label").textContent = "MOP ends around " + year;
   $("layer-note").textContent = layerMode === "price"
-    ? "Grey: fewer than " + data.min_sales + " sales, or above your budget (a total price), or less lease left than you chose. " + data.limits.join(" ")
+    ? "Grey: fewer than " + data.min_sales + " sales, above your budget (a total price), less lease left than you chose, or a longer walk to an MRT exit. " + data.limits.join(" ")
     : layerMode === "mop"
     ? "Amber: within MOP. Light amber: MOP ends around " + year + ". Blue: past MOP. Grey: no data. " + data.mop_limits
     : data.limits[3] + " Based on the lease start year of each block.";
@@ -476,6 +478,7 @@ const remember = (key, value) => { try { localStorage.setItem(key, value); } cat
 document.querySelectorAll(".seg [data-mode]").forEach((b) => { b.onclick = () => { layerMode = b.dataset.mode; remember(LAYER, layerMode); applyLayer(); }; });
 $("flat-type").onchange = () => { applyLayer(); saved.refresh(); };
 $("min-lease").onchange = () => { minLease = Number($("min-lease").value); applyLayer(); };
+$("max-walk").onchange = () => { maxWalk = Number($("max-walk").value); applyLayer(); };
 $("price-unit").onchange = () => { remember(PRICE_UNIT, $("price-unit").value); applyLayer(); };
 $("budget").oninput = () => { $("budget-label").textContent = fmtMoney(Number($("budget").value)); $("budget").setAttribute("aria-valuetext", fmtMoney(Number($("budget").value))); if (metricsCache[$("flat-type").value]) applyLayer(); };
 
@@ -689,6 +692,7 @@ async function startMap() {
           f.properties.shade = row && row[shadeColumn] ? row[shadeColumn] : 0; // the colour ramp reads this
           f.properties.lease = row ? row[2] : -1; // -1: no lease known, drawn grey
           f.properties.mop = row?.[3] ?? -1;
+          f.properties.walk = row?.[6] ?? ANY_WALK;
         }
         if (lastMetrics !== metricsData || lastMode !== mode) { // a slider move only changes the colour expression
           map.getSource("blocks").setData({ type: "FeatureCollection", features: blockFeatures });
@@ -698,7 +702,7 @@ async function startMap() {
         if (mode === "price" && metricsData) {
           const shades = Object.values(rows).map((r) => r[shadeColumn]).filter(Boolean).sort((a, b) => a - b);
           const at = (q) => shades[Math.min(shades.length - 1, Math.floor(shades.length * q))] || 1;
-          color = ["case", ["==", ["get", "shade"], 0], "#b8bdc9", [">", ["get", "price"], budget], "#b8bdc9", ["<", ["get", "lease"], minLease || -1], "#b8bdc9",
+          color = ["case", ["==", ["get", "shade"], 0], "#b8bdc9", [">", ["get", "price"], budget], "#b8bdc9", ["<", ["get", "lease"], minLease || -1], "#b8bdc9", [">", ["get", "walk"], maxWalk], "#b8bdc9",
             ["interpolate", ["linear"], ["get", "shade"], at(0.1), "#fde725", at(0.5), "#21908d", at(0.9), "#440154"]];
           opacity = 0.9;
         } else if (mode === "lease" && metricsData) {

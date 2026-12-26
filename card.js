@@ -3,6 +3,7 @@ import { clearBuildingCard, showBuildingFacts, openBuildingSun } from "./buildin
 import { initCardMap } from "./card-map.js";
 import { initAmenityCard } from "./amenity-card.js";
 import { renderHistory } from "./history.js";
+import { renderPriceCheck } from "./price-check.js";
 const $ = (id) => document.getElementById(id);
 const SECTIONS = [["Prices", "card-prices"], ["Lease", "card-lease"], ["Floor plans and Street View", "card-plans"], ["More information", "card-more"], ["Sun and facing", "card-facing"],
   ["Schools", "schools"], ["Nearby", "card-nearby"]];
@@ -136,7 +137,7 @@ export function initCard({ mapLayer, metrics, ask, areaUnit = () => "sqm", onSel
     cardRequest++; sectionRequest++; clearBuildingCard(); current = null; facts = null; sales = null;
     renderedMetrics = null; // A new selection needs its own summary even with cached metrics.
     for (const id of ["card-facts", "card-actions", "card-limits", "card-sections", "price-facts", "lease-facts",
-      "nearby-facts", "metric-prices", "metric-lease", "metrics-limits", "schools-list", "schools-limits", "more-facts", "more-observed", "more-limits", "block-history"]) $(id).replaceChildren();
+      "nearby-facts", "metric-prices", "metric-lease", "metrics-limits", "schools-list", "schools-limits", "more-facts", "more-observed", "more-limits", "block-history", "price-check"]) $(id).replaceChildren();
     $("more-observed-title").hidden = true;
     SECTIONS.forEach(([, id]) => { $(id).hidden = true; });
     $("schools-summary").textContent = "Primary schools within 2 km";
@@ -201,7 +202,10 @@ export function initCard({ mapLayer, metrics, ask, areaUnit = () => "sqm", onSel
         if (id === "card-prices") {
           try {
             const data = await get("/history/" + path);
-            if (sectionMine === sectionRequest && mine === cardRequest) sales = renderHistory($("block-history"), data, { areaUnit });
+            if (sectionMine === sectionRequest && mine === cardRequest) {
+              if (!window.DEMO) renderPriceCheck($("price-check"), point.id, data.sales); // the static demo has no server to compare with
+              sales = renderHistory($("block-history"), data, { areaUnit });
+            }
           } catch (error) {
             loaded = false; // opening the section again retries
             if (sectionMine === sectionRequest) $("block-history").textContent = "The sales history could not be loaded.";
