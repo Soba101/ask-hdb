@@ -44,13 +44,17 @@ console.log("The sheet system at every width passed.");
 import { readFileSync } from "node:fs";
 const css = readFileSync(folder + "/style.css", "utf8");
 const ios = css.slice(css.indexOf("The Apple Maps look"));
-for (const rule of ["blur(30px) saturate(180%)", "-webkit-backdrop-filter: blur(30px) saturate(180%)", "border-radius: 12px 12px 0 0",
+for (const rule of ["blur(30px) saturate(180%)", "-webkit-backdrop-filter: blur(30px) saturate(180%)", "border-radius: var(--card-radius) var(--card-radius) 0 0",
   "width: 36px; height: 5px", "rgba(118, 118, 128, .12)", "rgba(118, 118, 128, .24)", "#0071e3", "#636366", "#aeaeb2", "clip-path: inset(50%)", "text-overflow: ellipsis", "cubic-bezier(.2, .9, .3, 1.1)",
   "data:image/svg+xml", "border-radius: 50%", "#card-sections { display: flex; flex-direction: column", "min-height: 44px", "width: 22px; height: 22px",
   "height: 4px", "font-size: var(--t-title); font-weight: 700", '"SF Pro Display"', "rgba(255, 255, 255, .9)", "rgba(28, 28, 30, .9)"])
   assert.ok(ios.includes(rule), "missing phone rule: " + rule);
 assert.ok(!/font-weight:\s*500/.test(css), "no weight 500");
 assert.ok(!ios.includes("gradient"), "no new gradients");
+// Corners come from the three tokens; the only fixed radii are thin bars and full circles.
+for (const file of ["style.css", "history.css", "saved.css"])
+  for (const [, value] of readFileSync(folder + "/" + file, "utf8").matchAll(/border-radius:\s*([^;}]+)/g))
+    assert.ok(/var\(--(radius|card-radius|pill)\)/.test(value) || ["0", "2px", "4px", "50%"].includes(value.trim()), file + " uses its own corner: " + value);
 assert.ok(!ios.includes("display: contents") && !/(^|[\s;{])order:\s*\d/.test(ios), "card sections keep real DOM order");
 assert.ok(!/#card-\w+ > h3[^}]*display: none/.test(ios), "section headings stay available to screen readers");
 // The spring only runs when motion is welcome.

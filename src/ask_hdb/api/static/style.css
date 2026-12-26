@@ -4,9 +4,10 @@
   --accent: #0066cc; --accent-text: #0066cc; --on-accent: #ffffff; --user: #f5f5f7; --warn: #8a5a00;
   --floating: rgba(255, 255, 255, .92);
   --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
-  --body: .9375rem; --small: .875rem; --caption: .75rem; /* rem, so the text follows the reader's text-size setting */ --leading: 1.47;
+  --body: .9375rem; --small: .875rem; --caption: .8125rem; /* rem, so the text follows the reader's text-size setting */ --leading: 1.47;
   --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 17px; --space-5: 24px; --space-6: 32px;
-  --radius: 8px; --card-radius: 18px; --pill: 999px;
+  /* Three corners only: a panel, what sits inside a panel, and a round control. A nested segment subtracts its 2px gap. */
+  --radius: 10px; --card-radius: 18px; --pill: 999px;
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -197,7 +198,7 @@ button.secondary.on { background: var(--accent-text); border-color: var(--accent
   #chips button { flex-shrink: 0; background: var(--panel); min-height: 44px; }
   #chips button.on { background: var(--accent-text); }
   #chip-detail { display: block; top: calc(var(--topbar-bottom, 74px) + 60px); }
-  #chip-detail > div { padding: 8px; background: var(--floating); border: 1px solid var(--line); border-radius: 12px; }
+  #chip-detail > div { padding: 8px; background: var(--floating); border: 1px solid var(--line); border-radius: var(--card-radius); }
   #price-controls { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 12px 16px; }
   #price-controls label { min-width: 0; font-size: var(--caption); }
   #price-controls .ramp, #price-controls p { grid-column: 1 / -1; margin: 0; font-size: var(--caption); }
@@ -208,7 +209,7 @@ button.secondary.on { background: var(--accent-text); border-color: var(--accent
   #sun-bar { display: block; bottom: calc(var(--sheet-h) + var(--kb) + 8px); }
   #sun-bar:has(#sun-panel[hidden]) { display: none; }
   #sun-panel { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4px 8px;
-    padding: 8px; background: var(--floating); border: 1px solid var(--line); border-radius: 12px; }
+    padding: 8px; background: var(--floating); border: 1px solid var(--line); border-radius: var(--card-radius); }
   #sun-panel label { display: flex; flex-wrap: wrap; min-width: 0; font-size: var(--caption); }
   #sun-panel input { width: 100%; min-width: 0; }
   #sun-panel .sun-actions { margin: 0; flex-wrap: nowrap; }
@@ -294,7 +295,7 @@ button.secondary.on { background: var(--accent-text); border-color: var(--accent
     --text: #000; --muted: #636366; --line: rgba(60, 60, 67, .29);
     --fill: rgba(118, 118, 128, .12); --material: rgba(255, 255, 255, .9); --floating: var(--material);
     --grabber: rgba(60, 60, 67, .3); --ios-blue: #0071e3; --tint: #0062c9;
-    --t-title: 1.375rem; --t-body: 1.0625rem; --t-sub: .9375rem; --t-foot: .8125rem; --t-cap: .75rem;
+    --t-title: 1.375rem; --t-body: 1.0625rem; --t-sub: .9375rem; --t-foot: .8125rem; --t-cap: .8125rem;
   }
   body { font-family: var(--font); color: var(--text); }
   button, textarea, input, select { font-family: var(--font); }
@@ -303,22 +304,22 @@ button.secondary.on { background: var(--accent-text); border-color: var(--accent
 
   /* (a) bottom sheet: frosted material, 12px top radius, hairline, no heavy shadow */
   #side { background: var(--material); -webkit-backdrop-filter: blur(30px) saturate(180%); backdrop-filter: blur(30px) saturate(180%);
-    border: 0; border-top: .5px solid var(--line); border-radius: 12px 12px 0 0;
+    border: 0; border-top: .5px solid var(--line); border-radius: var(--card-radius) var(--card-radius) 0 0;
     /* Safari's see-through address and form bars float above the keyboard: keep the sheet colour behind them, not the map. */
     box-shadow: 0 var(--kb) 0 var(--kb) var(--panel); } /* the spread closes the gap when the keyboard is taller than the sheet */
   #sheet-handle::after { width: 36px; height: 5px; background: var(--grabber); }
   #sheet-peek h2 { font-size: var(--t-title); font-weight: 700; line-height: 1.18; }
   #side h1 { font-size: var(--t-title); font-weight: 700; }
   #card-subtitle { font-size: var(--t-sub); color: var(--muted); }
-  .headline li { background: var(--fill); border-radius: 10px; font-size: var(--t-foot); }
+  .headline li { background: var(--fill); border-radius: var(--radius); font-size: var(--t-foot); }
   .headline small, #peek-hint, .notice, .small { font-size: var(--t-cap); }
   .tab { min-height: 44px; font-size: var(--t-sub); font-weight: 600; background: var(--fill); border: 0; color: var(--text); }
   .tab.on { background: var(--ios-blue); color: #fff; }
 
   /* (b) search bar: iOS search field with a CSS-drawn magnifier and a circular Send */
-  #topbar { background: var(--material); border: .5px solid var(--line); border-radius: 18px; /* field 10px + padding 8px */ box-shadow: none; }
+  #topbar { background: var(--material); border: .5px solid var(--line); border-radius: var(--card-radius); /* field 10px + padding 8px */ box-shadow: none; }
   #topbar form { align-items: center; }
-  #question { font-size: 16px; font-weight: 400; height: 44px; border: 0; border-radius: 10px; background-color: var(--panel); color: var(--text); /* solid fill keeps the placeholder above 4.5:1 */
+  #question { font-size: 16px; font-weight: 400; height: 44px; border: 0; border-radius: var(--radius); background-color: var(--panel); color: var(--text); /* solid fill keeps the placeholder above 4.5:1 */
     padding: 10px 12px 10px 38px; background-repeat: no-repeat; background-position: 12px center; background-size: 17px 17px;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238e8e93' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5'/%3E%3Cpath d='M15.5 15.5L21 21'/%3E%3C/svg%3E"); }
   #question::placeholder { color: var(--muted); opacity: 1; }
@@ -335,8 +336,8 @@ button.secondary.on { background: var(--accent-text); border-color: var(--accent
     border: .5px solid var(--line); color: var(--text); min-height: 44px; font-size: 15px; font-weight: 600; }
   #chips button.on, #chips button[aria-pressed="true"] { background: var(--ios-blue); border-color: var(--ios-blue); color: #fff; }
   #chip-detail > div { background: var(--material); -webkit-backdrop-filter: blur(30px) saturate(180%); backdrop-filter: blur(30px) saturate(180%);
-    border: .5px solid var(--line); border-radius: 12px; }
-  #chip-detail select, #sun-bar input[type=date] { background: var(--fill); border: 0; border-radius: 10px; min-height: 44px; font-size: 16px; color: var(--text); }
+    border: .5px solid var(--line); border-radius: var(--card-radius); }
+  #chip-detail select, #sun-bar input[type=date] { background: var(--fill); border: 0; border-radius: var(--radius); min-height: 44px; font-size: 16px; color: var(--text); }
 
   /* (d) map zoom control: separate circular floating buttons */
   .maplibregl-ctrl-top-right .maplibregl-ctrl-group { display: flex; flex-direction: column; gap: 8px; background: none; box-shadow: none; border-radius: 0; }
@@ -344,10 +345,10 @@ button.secondary.on { background: var(--accent-text); border-color: var(--accent
     -webkit-backdrop-filter: blur(30px) saturate(180%); backdrop-filter: blur(30px) saturate(180%); border: .5px solid var(--line); }
   .maplibregl-ctrl-top-right .maplibregl-ctrl-group button + button { border-top: .5px solid var(--line); }
   /* The map credit is one short line, so it shows as plain text: no "i" button that opens over the sheet. */
-  .maplibregl-ctrl-attrib { font-size: 11px; border-radius: 8px; }
+  .maplibregl-ctrl-attrib { font-size: 12px; border-radius: var(--radius); }
 
   /* (e) card sections as an iOS inset grouped list: one rounded group, real DOM order kept for focus and screen readers */
-  #card-sections { display: flex; flex-direction: column; gap: 0; margin-top: 12px; border-radius: 12px; overflow: hidden; background: var(--fill); }
+  #card-sections { display: flex; flex-direction: column; gap: 0; margin-top: 12px; border-radius: var(--radius); overflow: hidden; background: var(--fill); }
   #card-sections > button.secondary, #card-sections > button.secondary.on { display: flex; align-items: center; justify-content: space-between;
     width: 100%; min-height: 44px; margin: 0; padding: 0 16px; border: 0; border-bottom: .5px solid var(--line); border-radius: 0;
     background: transparent; color: var(--text); font-size: var(--t-body); font-weight: 600; text-align: left; }
@@ -355,7 +356,7 @@ button.secondary.on { background: var(--accent-text); border-color: var(--accent
   #card-sections > button::after { content: ""; width: 8px; height: 8px; border: solid var(--muted); border-width: 2px 2px 0 0;
     transform: rotate(45deg); flex-shrink: 0; margin-left: 12px; }
   #card-sections > button[aria-expanded="true"]::after { transform: rotate(135deg); }
-  #card-prices, #card-lease, #card-plans, #card-more, #card-facing, #schools, #card-nearby { background: var(--fill); margin: 8px 0 0; padding: 8px 16px; border: 0; border-radius: 12px; }
+  #card-prices, #card-lease, #card-plans, #card-more, #card-facing, #schools, #card-nearby { background: var(--fill); margin: 8px 0 0; padding: 8px 16px; border: 0; border-radius: var(--radius); }
   /* The row already names the section; keep the heading for screen readers. */
   #card-prices > h3, #card-lease > h3, #card-facing > h3, #card-nearby > h3 { position: absolute; width: 1px; height: 1px; overflow: hidden;
     clip-path: inset(50%); white-space: nowrap; }
@@ -364,7 +365,7 @@ button.secondary.on { background: var(--accent-text); border-color: var(--accent
 
   /* (g) sun bar: compact floating capsule, 4px track, 22px thumb, capsule buttons */
   #sun-panel { background: var(--material); -webkit-backdrop-filter: blur(30px) saturate(180%); backdrop-filter: blur(30px) saturate(180%);
-    border: .5px solid var(--line); border-radius: 22px; padding: 8px 16px; font-size: var(--t-foot); }
+    border: .5px solid var(--line); border-radius: var(--card-radius); padding: 8px 16px; font-size: var(--t-foot); }
   #sun-panel label { font-size: var(--t-foot); }
   #sun-panel input[type=range] { -webkit-appearance: none; appearance: none; height: 44px; background: transparent; margin: 0; }
   #sun-panel input[type=range]::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--grabber); }
@@ -372,7 +373,7 @@ button.secondary.on { background: var(--accent-text); border-color: var(--accent
   #sun-panel input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; margin-top: -9px; border-radius: 50%;
     background: #fff; border: .5px solid var(--line); box-shadow: 0 1px 2px rgba(0, 0, 0, .2); }
   #sun-panel input[type=range]::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; background: #fff; border: .5px solid var(--line); }
-  #sun-panel .sun-actions button { min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--fill);
+  #sun-panel .sun-actions button { min-height: 44px; padding: 0 16px; border: 0; border-radius: var(--pill); background: var(--fill);
     color: var(--text); font-size: 15px; font-weight: 600; }
   #sun-panel .sun-actions button[aria-pressed="true"] { background: var(--ios-blue); color: #fff; }
 }
@@ -402,9 +403,9 @@ button.secondary.on { background: var(--accent-text); border-color: var(--accent
   /* One control style: tinted fills with blue text, solid blue when selected, and segmented groups. */
   #side button.secondary, #side .tab:not(.on) { background: var(--fill); border: 0; color: var(--tint, var(--ios-blue)); font-weight: 600; }
   #side button.secondary.on, #side button.secondary[aria-pressed="true"] { background: var(--ios-blue); color: #fff; }
-  .radius, #amenity-pills { display: flex; flex-wrap: nowrap; gap: 2px; padding: 2px; background: var(--fill); border-radius: 10px; }
+  .radius, #amenity-pills { display: flex; flex-wrap: nowrap; gap: 2px; padding: 2px; background: var(--fill); border-radius: var(--radius); }
   .radius > span { display: none; }
-  .radius button.secondary, #amenity-pills button.secondary { flex: 1; min-width: 0; background: transparent; border-radius: 8px; padding: 0 4px; font-size: var(--t-foot); }
+  .radius button.secondary, #amenity-pills button.secondary { flex: 1; min-width: 0; background: transparent; border-radius: calc(var(--radius) - 2px); padding: 0 4px; font-size: var(--t-foot); }
   .radius button.secondary.on, #amenity-pills button.secondary.on { background: var(--ios-blue); color: #fff; }
   #amenity-list button, #route-clear { border-radius: var(--pill); padding: 0 var(--space-4); }
   #sheet-peek .legend { flex-wrap: wrap; row-gap: 2px; font-size: var(--t-cap); } /* wrap, not scroll: a clipped key hides what a colour means */
@@ -469,7 +470,7 @@ button.secondary.on { background: var(--accent-text); border-color: var(--accent
   #sheet-peek { position: static; } /* so the legend positions against the panel, not the short top block */
   #side:has(#card-summary:not([hidden])) #sheet-peek .legend { display: flex; } /* a wide map keeps its legend with a place open */
   #sheet-peek .legend { position: absolute; left: calc(100% + 24px); bottom: calc(24px + var(--sun-h, 0px)); width: max-content; max-width: min(520px, calc(100vw - var(--side-w) - 60px)); flex-wrap: wrap; overflow: visible;
-    padding: 6px 10px; border: .5px solid var(--line); border-radius: 12px; background: var(--material);
+    padding: 6px 10px; border: .5px solid var(--line); border-radius: var(--card-radius); background: var(--material);
     -webkit-backdrop-filter: blur(30px) saturate(180%); backdrop-filter: blur(30px) saturate(180%); z-index: 3; }
   /* Layer chips and their controls sit on the map, top left of the map area. The chat box docks at the bottom of the panel. */
   #chips, #chip-detail { left: calc(var(--side-w) + 36px); right: auto; width: min(620px, calc(100% - var(--side-w) - 130px)); z-index: 5; }
@@ -498,8 +499,8 @@ button.secondary.on { background: var(--accent-text); border-color: var(--accent
 /* ---- Search, starters, evidence, legend filter, town prices ---- */
 #form { position: relative; }
 #suggest { position: absolute; left: 0; right: 0; top: calc(100% + 12px); margin: 0; padding: 4px; list-style: none; z-index: 6;
-  background: var(--panel); border: .5px solid var(--line); border-radius: 12px; box-shadow: 0 8px 30px rgba(0, 0, 0, .18); max-height: 50dvh; overflow-y: auto; }
-#suggest li { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 4px 12px; border-radius: 8px; cursor: pointer; }
+  background: var(--panel); border: .5px solid var(--line); border-radius: var(--card-radius); box-shadow: 0 8px 30px rgba(0, 0, 0, .18); max-height: 50dvh; overflow-y: auto; }
+#suggest li { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 4px 12px; border-radius: var(--radius); cursor: pointer; }
 #suggest li:hover, #suggest li[aria-selected="true"] { background: var(--fill); }
 #suggest small { flex-shrink: 0; color: var(--muted); font-size: var(--t-cap); }
 .starters { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin: 12px 0; }
@@ -510,9 +511,10 @@ button.secondary.on { background: var(--accent-text); border-color: var(--accent
 .facts dt { color: var(--muted); }
 .facts dd { margin: 0; text-align: right; overflow-wrap: anywhere; }
 .tool b { font-family: inherit; }
-button.legend-item { padding: 2px 6px; min-height: 28px; min-width: 0; border: 0; border-radius: 8px; background: none; color: var(--text); font-size: var(--t-cap); font-weight: 400; }
-button.legend-item[aria-pressed="false"] { color: var(--muted); text-decoration: line-through; }
-button.legend-item[aria-pressed="false"] .dot { opacity: .3; }
+button.legend-item { padding: 2px 6px; min-height: 28px; min-width: 0; border: 0; border-radius: var(--radius); background: none; color: var(--text); font-size: var(--t-cap); font-weight: 400; }
+/* Off: the dot empties to a ring, so the state does not depend on colour alone. */
+button.legend-item[aria-pressed="false"] { color: var(--muted); }
+button.legend-item[aria-pressed="false"] .dot { background: none !important; border: 0; box-shadow: inset 0 0 0 1.5px var(--muted); }
 #app:not([data-far="true"]) .legend-zoom { display: none; }
 #app[data-layer="price"] .dot.block { background: #21908d; }
 #app[data-layer="lease"] .dot.block { background: #21908d; }
@@ -539,6 +541,16 @@ button.legend-item[aria-pressed="false"] .dot { opacity: .3; }
   #suggest { top: auto; bottom: calc(100% + 12px); } /* the box sits at the bottom of the panel, so the list opens upwards */
   #topbar { flex-direction: column-reverse; }
   #topbar .selected { margin: 0 0 8px; }
+  /* The price filters read as a grouped list: a label on the left, its pop-up value on the right. */
+  #chip-detail:has(#price-controls:not([hidden])) { width: 340px; }
+  #price-controls { padding: 4px 8px; }
+  .filter-grid { display: block; margin-top: 4px; }
+  #price-controls .filter-grid label { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; min-height: 44px;
+    border-top: .5px solid var(--line); font-size: var(--t-sub); }
+  #chip-detail .filter-grid select { -webkit-appearance: none; appearance: none; width: auto; padding: 0 18px 0 8px; font-size: var(--t-sub); text-align-last: right; color: var(--muted);
+    background: no-repeat right center / 10px 16px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 16' fill='none' stroke='%238e8e93' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 6l3-3 3 3M2 10l3 3 3-3'/%3E%3C/svg%3E"); }
+  .filter-grid option { background: var(--panel); color: var(--text); }
+  #price-controls .filter-grid .wide { padding-top: 12px; }
 }
 #log:has(+ #starters:not([hidden])) { flex: 0 0 auto !important; min-height: 0; } /* the examples follow the greeting, with no gap */
 /* An open section takes the place of the other rows, so it shows right under its own title; the title row closes it again. */
