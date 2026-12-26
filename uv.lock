@@ -76,7 +76,6 @@ dependencies = [
     { name = "pandas" },
     { name = "pyarrow" },
     { name = "pydantic" },
-    { name = "pypdf" },
     { name = "python-dotenv" },
     { name = "pyyaml" },
     { name = "uvicorn" },
@@ -89,6 +88,7 @@ tracing = [
 
 [package.dev-dependencies]
 dev = [
+    { name = "pypdf" },
     { name = "pytest" },
     { name = "ruff" },
     { name = "scipy" },
@@ -108,7 +108,6 @@ requires-dist = [
     { name = "pandas", specifier = ">=3.0.6" },
     { name = "pyarrow", specifier = ">=26.0.0" },
     { name = "pydantic", specifier = ">=2.14.1" },
-    { name = "pypdf", specifier = ">=6.21.4,<7" },
     { name = "python-dotenv" },
     { name = "pyyaml", specifier = ">=6.0.3" },
     { name = "uvicorn", specifier = ">=0.54.0" },
@@ -117,6 +116,7 @@ provides-extras = ["tracing"]
 
 [package.metadata.requires-dev]
 dev = [
+    { name = "pypdf", specifier = ">=6.21.4,<7" },
     { name = "pytest", specifier = ">=9.1.1" },
     { name = "ruff", specifier = ">=0.17.1" },
     { name = "scipy", specifier = ">=1.18.1" },

@@ -45,10 +45,11 @@ def test_price_check_form(tmp_path):
     node = shutil.which("node")
     if node is None:
         pytest.skip("node is not installed")
-    source = Path("src/ask_hdb/api/static/price-check.js").read_text()
-    assert "innerHTML" not in source
     (tmp_path / "package.json").write_text('{"type":"module"}')
-    (tmp_path / "price-check.js").write_text(source)
+    for name in ("price-check.js", "history.js"):
+        source = Path("src/ask_hdb/api/static", name).read_text()
+        assert "innerHTML" not in source
+        (tmp_path / name).write_text(source)
     (tmp_path / "page.json").write_text(json.dumps({"tag": "document", "attrs": {}, "children": []}))
     done = subprocess.run([node, "tests/price_check_ui.mjs", str(tmp_path)], check=False, capture_output=True, text=True)
     assert done.returncode == 0, done.stdout + done.stderr
