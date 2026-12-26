@@ -524,7 +524,7 @@ try {
 } catch {}
 if (layerMode !== "type") applyLayer();
 let maplibregl = null;
-const COLORS = ["match", ["get", "kind"], "block", "#1d5fd6", "mrt", "#d62d2d", "lrt", "#d62d2d",
+const COLORS = ["match", ["get", "kind"], "block", "#0066cc", "mrt", "#d62d2d", "lrt", "#d62d2d",
   "primary_school", "#1f9d55", "bto", "#e08a00", "#888888"];
 const EMPTY = { type: "FeatureCollection", features: [] };
 
@@ -596,11 +596,11 @@ async function startMap() {
       map.addSource("radius", { type: "geojson", data: EMPTY });
       map.addSource("amenities", { type: "geojson", data: EMPTY });
       map.addSource("route", { type: "geojson", data: EMPTY });
-      map.addLayer({ id: "radius-fill", type: "fill", source: "radius", paint: { "fill-color": "#1d5fd6", "fill-opacity": 0.1 } });
+      map.addLayer({ id: "radius-fill", type: "fill", source: "radius", paint: { "fill-color": "#0066cc", "fill-opacity": 0.1 } });
       map.addLayer({ id: "radius-line", type: "line", source: "radius", filter: ["==", ["get", "dash"], true],
-        paint: { "line-color": "#1d5fd6", "line-width": 2, "line-dasharray": [2, 2] } });
+        paint: { "line-color": "#0066cc", "line-width": 2, "line-dasharray": [2, 2] } });
       map.addLayer({ id: "radius-line-solid", type: "line", source: "radius", filter: ["==", ["get", "dash"], false],
-        paint: { "line-color": "#1d5fd6", "line-width": 2.5 } });
+        paint: { "line-color": "#0066cc", "line-width": 2.5 } });
       map.addLayer({ id: "blocks", type: "circle", source: "blocks", paint: { "circle-color": COLORS, "circle-opacity": 0.6,
         "circle-radius": ["interpolate", ["linear"], ["zoom"], 10, 1.5, 14, 4, 17, 8] } });
       // An upcoming BTO is a hollow orange ring: it is not on sale yet and its site is HDB's indicative point.
@@ -616,7 +616,7 @@ async function startMap() {
       map.addLayer({ id: "route-casing", type: "line", source: "route", layout: { "line-cap": "round", "line-join": "round" },
         paint: { "line-color": "#ffffff", "line-width": 11 } }, "places");
       map.addLayer({ id: "route", type: "line", source: "route", layout: { "line-cap": "round", "line-join": "round" },
-        paint: { "line-color": "#0a84ff", "line-width": 6 } }, "places");
+        paint: { "line-color": "#0066cc", "line-width": 6 } }, "places");
       map.addLayer({ id: "amenities", type: "circle", source: "amenities", paint: { "circle-color": "#8e44ad",
         "circle-stroke-color": "#ffffff", "circle-stroke-width": 2, "circle-radius": 9 } });
       map.addLayer({ id: "selected", type: "circle", source: "selected", paint: { "circle-color": "rgba(0,0,0,0)",
@@ -705,7 +705,7 @@ async function startMap() {
           color = ["case", ["<", ["get", "lease"], 0], "#b8bdc9", ["step", ["get", "lease"], "#440154", 60, "#3b528b", 75, "#21908d", 90, "#fde725"]];
           opacity = 0.9;
         } else if (mode === "mop" && metricsData) {
-          color = ["match", ["get", "mop"], 0, "#d98200", 1, "#f7c873", 2, "#1d5fd6", "#b8bdc9"];
+          color = ["match", ["get", "mop"], 0, "#d98200", 1, "#f7c873", 2, "#0066cc", "#b8bdc9"];
           opacity = 0.9;
         }
         map.setPaintProperty("blocks", "circle-color", color);
