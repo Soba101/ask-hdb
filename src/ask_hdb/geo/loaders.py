@@ -21,6 +21,15 @@ def load_blocks():
 
 
 @lru_cache(maxsize=1)
+def load_mrt_walk():
+    """Walk to the nearest MRT exit per block (scripts/build_mrt_walk.py). Empty when not built: the page then has no walk filter."""
+    try:
+        return _load("mrt_walk").set_index("block_id")
+    except FileNotFoundError:
+        return pd.DataFrame(columns=["place_id", "metres", "minutes"])
+
+
+@lru_cache(maxsize=1)
 def load_places():
     return _load("places")
 

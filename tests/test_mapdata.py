@@ -258,3 +258,15 @@ def test_upcoming_bto_sites_are_labelled_not_on_sale_and_counted_apart(monkeypat
     assert "Waiting time" not in text and "Estimated completion" not in text and "No prices" in text
     counts = mapdata.around(mapdata.resolve({"kind": "bto", "id": "bto_z"}), 2.0)["counts"]
     assert counts["bto_upcoming"] == 1 and counts["bto_sites"] == 0  # the place itself is left out, the upcoming one is counted apart
+
+
+def test_the_walk_to_an_mrt_exit_is_shown_only_where_it_is_known(monkeypatch):
+    station = mapdata.load_places().query("kind == 'mrt'").place_id.iloc[0]
+    table = pd.DataFrame([("blk_1_a-st", station, 779, 10)], columns=["block_id", "place_id", "metres", "minutes"]).set_index("block_id")
+    monkeypatch.setattr(mapdata, "load_mrt_walk", lambda: table)
+    mapdata.metrics.cache_clear()
+    blocks = mapdata.metrics("4 ROOM")["blocks"]
+    mapdata.metrics.cache_clear()
+    assert blocks["blk_1_a-st"][6] == 10 and blocks["other"][6] is None
+    facts = mapdata.card(mapdata.resolve({"kind": "block", "id": "blk_1_a-st"}))["facts"]
+    assert any("about 10 min (779 m" in fact for fact in facts)
