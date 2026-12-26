@@ -25,3 +25,17 @@
 .hist-more { width: 100%; min-height: 44px; margin-top: 8px; background: var(--fill); border: 0; border-radius: var(--radius);
   color: var(--tint); font-size: var(--t-sub); }
 .hist-empty { color: var(--muted); font-size: var(--t-sub); }
+/* The asking price check: same card, same data. */
+.check-form { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-items: end; margin: 8px 0; }
+.check-form label { font-size: var(--t-foot); color: var(--muted); min-width: 0; }
+.check-form label:first-child { grid-column: 1 / -1; }
+.check-form :is(input, select) { display: block; width: 100%; min-height: 44px; margin-top: 4px; padding: 0 12px; background: var(--fill); border: 0;
+  border-radius: var(--radius); color: var(--text); font-size: 16px; } /* 16px: a smaller field makes an iPhone zoom in */
+.check-form ::placeholder { color: var(--muted); opacity: 1; }
+.check-form button { grid-column: 1 / -1; min-height: 44px; background: var(--blue); border: 0; border-radius: var(--pill); color: #fff; font-size: var(--t-sub); }
+.check-out { font-size: var(--t-sub); }
+.check-out p { margin: 8px 0; }
+.check-out .check-verdict { font-weight: 700; }
+.check-bar { position: relative; height: 8px; margin: 16px 8px; background: var(--fill); border-radius: var(--pill); }
+.check-middle { position: absolute; top: 0; bottom: 0; background: var(--tint); border-radius: var(--pill); }
+.check-mark { position: absolute; top: -4px; width: 4px; height: 16px; margin-left: -2px; background: var(--text); border-radius: 2px; }

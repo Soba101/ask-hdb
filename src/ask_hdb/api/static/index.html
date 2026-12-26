@@ -77,6 +77,11 @@
                 <option value="0" selected>Any</option><option value="60">60+ years</option><option value="70">70+ years</option><option value="80">80+ years</option><option value="90">90+ years</option>
               </select>
             </label>
+            <label>Walk to MRT
+              <select id="max-walk">
+                <option value="999" selected>Any</option><option value="5">5 min</option><option value="10">10 min</option><option value="15">15 min</option>
+              </select>
+            </label>
             <label class="wide">Budget up to <b id="budget-label"></b>
               <input id="budget" type="range" step="10000" disabled>
             </label>
@@ -84,7 +89,7 @@
         </details>
         <div class="ramp"><span id="ramp-low">cheaper</span><i></i><span id="ramp-high">dearer</span></div>
         <details class="small"><summary>What the colours mean</summary>
-          <p class="small">Colours compare blocks by their median for this flat type (10th to 90th percentile), as a total or per sqm or sq ft. Grey: too few sales, above your budget (a total price), or less lease left than you chose.</p></details>
+          <p class="small">Colours compare blocks by their median for this flat type (10th to 90th percentile), as a total or per sqm or sq ft. Grey: too few sales, above your budget (a total price), less lease left than you chose, or a longer walk to an MRT exit.</p></details>
       </div>
       <div id="lease-controls" hidden>
         <div class="steps"><em class="key"><span class="l1"></span>under 60 yrs</em> <em class="key"><span class="l2"></span>60-75</em> <em class="key"><span class="l3"></span>75-90</em> <em class="key"><span class="l4"></span>90+ left</em></div>
@@ -112,8 +117,10 @@
       </div>
       <div id="card-sections" class="choices" role="group" aria-label="Place details"></div>
       <section id="card-prices" class="card-section" hidden>
+        <div id="price-check"></div>
+        <h3>Prices</h3>
         <p class="small">Recorded resale medians, not a valuation.</p>
-        <h3>Prices</h3><div id="block-history"></div><ul id="price-facts"></ul><div id="metric-prices"></div><div id="storey-prices"></div>
+        <div id="block-history"></div><ul id="price-facts"></ul><div id="metric-prices"></div><div id="storey-prices"></div>
       </section>
       <section id="card-lease" class="card-section" hidden><h3>Lease</h3><ul id="lease-facts"></ul><div id="metric-lease"></div></section>
       <section id="card-plans" class="card-section" hidden>

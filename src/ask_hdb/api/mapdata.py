@@ -15,7 +15,7 @@ import pandas as pd
 from ask_hdb.api import blockinfo, buildings
 from ask_hdb.bto.queries import load_projects
 from ask_hdb.geo.distance import haversine_km, nearest_to_point
-from ask_hdb.geo.loaders import ROOT, load_amenities, load_blocks, load_places
+from ask_hdb.geo.loaders import ROOT, load_amenities, load_blocks, load_mrt_walk, load_places
 from ask_hdb.geo.names import pretty_name
 from ask_hdb.rules.bto import BTO_FILE
 from ask_hdb.rules.loader import RULES_DIR, load_rules
@@ -195,6 +195,10 @@ def _block_facts(selection):
         limits.append("School registration distance (1 km / 2 km) is measured by MOE with OneMap, not by us; check it there.")
     if station:
         facts.append(f"Nearest MRT: {station['name']}, {station['km']:.2f} km")
+    if selection["id"] in load_mrt_walk().index:
+        walk = load_mrt_walk().loc[selection["id"]]
+        name = pretty_name(load_places().set_index("place_id").loc[walk.place_id, "name"])
+        facts.append(f"Nearest MRT exit on foot: {name}, about {walk.minutes} min ({walk.metres:,} m, estimated from OpenStreetMap paths)")
     return {"facts": facts, "limits": limits, "more_info": blockinfo.block_info(selection["id"], mine),
             **buildings.card_facts(selection["id"], sales, MIN_FOR_MEDIAN)}
 
@@ -303,7 +307,7 @@ def _town_medians(recent):
 def metrics(flat_type):
     """Per block: median resale price of one flat type over the last 24 months (when at least 3 sales) and remaining lease.
 
-    Each row is [median price, sales, lease years, MOP code (see _mop_code), median price per sqm, median price per sq ft]. Remaining lease is the lease left at the block's newest sale, less the months since then, in whole years (rounded down).
+    Each row is [median price, sales, lease years, MOP code (see _mop_code), median price per sqm, median price per sq ft, minutes on foot to an MRT exit]. Remaining lease is the lease left at the block's newest sale, less the months since then, in whole years (rounded down).
     Blocks with fewer sales have no price and are drawn grey. Descriptive only: not a valuation or a forecast.
     """
     if flat_type not in METRIC_FLAT_TYPES:
@@ -315,11 +319,12 @@ def metrics(flat_type):
     per_sqm = (recent.resale_price / recent.floor_area_sqm).groupby(recent.block_id).median()
     newest = sales.sort_values("sale_month").groupby("block_id").last()
     years = _mop_years()
+    walk = load_mrt_walk().minutes.to_dict()
     blocks = {}
     for block_id, sale in newest.iterrows():
         # Months left at the data's latest month: the lease left at that block's newest sale, less the months since it.
         since = (latest.year - sale.sale_month.year) * 12 + latest.month - sale.sale_month.month
-        row = [None, 0, max(0, int(sale.lease_left_months - since) // 12), _mop_code(sale.lease_commence_year, latest.year, years), None, None]
+        row = [None, 0, max(0, int(sale.lease_left_months - since) // 12), _mop_code(sale.lease_commence_year, latest.year, years), None, None, walk.get(block_id)]
         if block_id in grouped.index:
             row[1] = int(grouped.loc[block_id, "count"])
             if row[1] >= METRIC_MIN_SALES:
@@ -334,7 +339,8 @@ def metrics(flat_type):
                         f"only where a block has at least {METRIC_MIN_SALES} sales; other blocks are grey."),
                        "Per sqm and per sq ft: the median of each sale's price divided by its recorded floor area (1 sqm = 10.7639 sq ft).",
                        "Flat size, floor and renovation differ within a block, so this is not a valuation or a forecast.",
-                       "Remaining lease is in whole years (rounded down), from the lease left at each block's newest recorded sale."]}
+                       "Remaining lease is in whole years (rounded down), from the lease left at each block's newest recorded sale.",
+                       "Walk to MRT: estimated from OpenStreetMap paths to the nearest station exit, at about 5 km/h; it can miss covered links and void decks. Blocks with no reliable estimate count as too far."]}
 
 
 def _built(name):

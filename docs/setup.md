@@ -62,6 +62,7 @@ uv run python scripts/build_block_info.py     # block facts (year, floors, units
 uv run python scripts/build_amenities.py    # bus stops and supermarkets from OpenStreetMap (Overpass)
 # optional walking router: download Singapore.osm.gz from download.bbbike.org/osm/bbbike/Singapore/ into data/raw/walk/, then:
 uv run python scripts/build_walk_graph.py
+uv run python scripts/build_mrt_walk.py
 uv run python scripts/build_bto.py          # and build_bto_history.py
 ```
 

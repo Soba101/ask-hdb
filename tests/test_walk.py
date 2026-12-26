@@ -1,6 +1,9 @@
 """The walking router on a tiny made-up map (no OpenStreetMap file needed)."""
 
+import math
+
 import numpy as np
+import pandas as pd
 import pytest
 
 from ask_hdb.api import amenities
@@ -59,3 +62,15 @@ def test_osm_route_is_refused_when_far_longer_than_the_straight_line(monkeypatch
     assert amenities.osm_route((1.3009, 103.8000), (1.3009, 103.8018)) is None  # 2000 m for a 200 m trip: a gap in the map
     monkeypatch.setattr(amenities, "osm_router", lambda: None)
     assert amenities.osm_route((1.3009, 103.8000), (1.3009, 103.8018)) is None  # no graph file: no backup route
+
+
+def test_mrt_walk_table_matches_the_router_and_drops_gaps_in_the_map(router, monkeypatch):
+    monkeypatch.syspath_prepend("scripts")
+    from build_mrt_walk import build
+    blocks = pd.DataFrame([("near", 1.3009, 103.8000), ("far", 1.3500, 103.9000), ("none", None, None)], columns=["block_id", "lat", "lng"])
+    exits = pd.DataFrame([("mrt_a", 1.3000, 103.8018), ("mrt_b", 1.3900, 103.9900)], columns=["place_id", "lat", "lng"])
+    got = build(router, blocks, exits).set_index("block_id")
+    assert list(got.index) == ["near"]  # no path nearby, or no coordinates: no estimate
+    route = router.route((1.3009, 103.8000), (1.3000, 103.8018))
+    assert got.place_id["near"] == "mrt_a" and got.metres["near"] == pytest.approx(route["distance_m"], abs=1)
+    assert got.minutes["near"] == math.ceil(route["duration_s"] / 60)
